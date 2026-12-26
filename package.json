@@ -30,32 +30,32 @@
   },
   "dependencies": {
     "@vue/devtools-api": "^8.2.1",
-    "pinia": "^4.1.0",
-    "vue": "^3.5.44",
-    "vue-router": "^5.4.0"
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.12.1",
-    "@playwright/test": "^1.61.1",
-    "@tailwindcss/vite": "^4.3.2",
-    "@tsconfig/node24": "^24.0.4",
-    "@types/node": "^24.13.3",
-    "@vitejs/plugin-vue": "^6.0.10",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
-    "@vue/test-utils": "^2.4.11",
+    "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
-    "eslint": "^10.13.0",
-    "eslint-plugin-vue": "^10.9.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
     "jiti": "^2.7.0",
     "jsdom": "^29.1.1",
-    "prettier": "3.9.10",
+    "prettier": "3.10.3",
     "tailwindcss": "^4.3.2",
     "typescript": "~6.0.3",
-    "vite": "^8.3.5",
+    "vite": "^8.4.5",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.12",
-    "vue-tsc": "^3.3.7"
+    "vue-tsc": "^3.4.4"
   },
   "devEngines": {
     "packageManager": {
