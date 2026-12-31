@@ -4,6 +4,8 @@ export const MAX_NAME_LENGTH = 120
 export const MAX_VIDEO_URL_LENGTH = 2_048
 export const MAX_WEIGHT_KG = 2_000
 export const MAX_REPS = 1_000
+export const MIN_REST_SECONDS = 15
+export const MAX_REST_SECONDS = 600
 export const MAX_CATEGORIES = 100
 export const MAX_EXERCISES_PER_CATEGORY = 500
 export const MAX_HISTORY_ENTRIES_PER_EXERCISE = 5_000
@@ -31,6 +33,8 @@ export interface Exercise {
   id: string
   name: string
   videoUrl?: string
+  /** Rest between sets of this exercise; without it the general setting applies. */
+  restSeconds?: number
   history: WorkoutSession[]
 }
 
@@ -147,6 +151,15 @@ export function isValidSetValues(weight: unknown, reps: unknown): boolean {
     Number.isInteger(reps) &&
     reps >= 1 &&
     reps <= MAX_REPS
+  )
+}
+
+export function isValidRestSeconds(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= MIN_REST_SECONDS &&
+    value <= MAX_REST_SECONDS
   )
 }
 
@@ -409,10 +422,16 @@ function sanitizeExercise(value: unknown, context: SanitizeContext): Exercise | 
     context.needsRewrite = true
   }
 
+  const { restSeconds } = value
+  if (restSeconds !== undefined && !isValidRestSeconds(restSeconds)) {
+    recordIssue(context, `Eine ungültige Pausendauer bei „${name}“ wurde entfernt.`)
+  }
+
   return {
     id: uniqueId(value.id, context.exerciseIds, context),
     name,
     ...(videoUrl ? { videoUrl } : {}),
+    ...(isValidRestSeconds(restSeconds) ? { restSeconds } : {}),
     history: sanitizeHistory(value.history, context),
   }
 }

@@ -57,55 +57,34 @@ describe('settings store', () => {
 })
 
 describe('UI state store', () => {
-  it('remembers collapsed categories and exercise choices across reloads', () => {
+  it('remembers collapsed categories across reloads', () => {
     const store = useUiStore()
     store.toggleCategory('push')
-    store.setExerciseOpen('bench', true)
-    store.setExerciseOpen('dips', false)
 
     setActivePinia(createPinia())
     const reloaded = useUiStore()
     expect(reloaded.isCategoryCollapsed('push')).toBe(true)
-    expect(reloaded.exerciseOpenChoice('bench')).toBe(true)
-    expect(reloaded.exerciseOpenChoice('dips')).toBe(false)
-    expect(reloaded.exerciseOpenChoice('rows')).toBeUndefined()
-  })
-
-  it('saves a collapsed category on its own', () => {
-    useUiStore().toggleCategory('push')
-    setActivePinia(createPinia())
-    expect(useUiStore().isCategoryCollapsed('push')).toBe(true)
+    expect(reloaded.isCategoryCollapsed('pull')).toBe(false)
   })
 
   it('follows changes made in another tab', () => {
     const store = useUiStore()
-    localStorage.setItem(
-      UI_STATE_KEY,
-      JSON.stringify({ collapsedCategories: ['pull'], exerciseOpen: { rows: true } }),
-    )
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify({ collapsedCategories: ['pull'] }))
     window.dispatchEvent(new window.StorageEvent('storage', { key: UI_STATE_KEY }))
     expect(store.isCategoryCollapsed('pull')).toBe(true)
-    expect(store.exerciseOpenChoice('rows')).toBe(true)
   })
 
-  it('prunes entries of deleted categories and exercises', () => {
-    const store = useUiStore()
-    store.toggleCategory('gone')
-    store.setExerciseOpen('gone-exercise', true)
-    store.setExerciseOpen('bench', true)
-
-    store.prune(new Set(['push']), new Set(['bench']))
+  it('forgets deleted categories and what older versions stored', () => {
+    localStorage.setItem(
+      UI_STATE_KEY,
+      JSON.stringify({ collapsedCategories: ['push', 'gone'], exerciseOpen: { bench: true } }),
+    )
+    useUiStore().prune(new Set(['push']))
 
     expect(JSON.parse(localStorage.getItem(UI_STATE_KEY) ?? '{}')).toEqual({
-      collapsedCategories: [],
-      exerciseOpen: { bench: true },
+      collapsedCategories: ['push'],
       reminderSnoozedUntil: null,
     })
-  })
-
-  it('cannot be confused by IDs that look like object internals', () => {
-    expect(useUiStore().exerciseOpenChoice('constructor')).toBeUndefined()
-    expect(useUiStore().exerciseOpenChoice('toString')).toBeUndefined()
   })
 })
 

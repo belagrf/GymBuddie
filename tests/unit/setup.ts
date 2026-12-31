@@ -29,6 +29,9 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: localStorageMock,
 })
 
+// jsdom has no layout, so scrolling only prints a warning.
+window.scrollTo = () => undefined
+
 // Dispose every store after each test so their window listeners do not leak into later tests.
 afterEach(() => {
   const pinia = getActivePinia() as unknown as

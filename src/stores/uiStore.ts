@@ -1,27 +1,19 @@
 import { defineStore } from 'pinia'
 import { onScopeDispose, reactive } from 'vue'
 
+import { browserStorage } from '@/domain/storage'
+
 export const UI_STATE_KEY = 'gymbuddie:ui:v1'
 
 interface UiState {
   collapsedCategories: string[]
-  /** Explicit open/closed choices per exercise; exercises without a choice use the default. */
-  exerciseOpen: Record<string, boolean>
   reminderSnoozedUntil: string | null
 }
 
-function storage(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
-}
-
 function readState(): UiState {
-  const state: UiState = { collapsedCategories: [], exerciseOpen: {}, reminderSnoozedUntil: null }
+  const state: UiState = { collapsedCategories: [], reminderSnoozedUntil: null }
   try {
-    const parsed: unknown = JSON.parse(storage()?.getItem(UI_STATE_KEY) ?? 'null')
+    const parsed: unknown = JSON.parse(browserStorage()?.getItem(UI_STATE_KEY) ?? 'null')
     if (typeof parsed !== 'object' || parsed === null) return state
     const input = parsed as Record<string, unknown>
 
@@ -29,11 +21,6 @@ function readState(): UiState {
       state.collapsedCategories = input.collapsedCategories.filter(
         (id): id is string => typeof id === 'string',
       )
-    }
-    if (typeof input.exerciseOpen === 'object' && input.exerciseOpen !== null) {
-      for (const [id, open] of Object.entries(input.exerciseOpen)) {
-        if (typeof open === 'boolean') state.exerciseOpen[id] = open
-      }
     }
     if (
       typeof input.reminderSnoozedUntil === 'string' &&
@@ -47,17 +34,12 @@ function readState(): UiState {
   return state
 }
 
-/** View state that should survive a reload: collapsed categories, open exercises, snoozes. */
+/** View state that should survive a reload: collapsed categories and the snoozed reminder. */
 export const useUiStore = defineStore('ui', () => {
-  // A null-prototype map, so exercise IDs can never collide with Object.prototype members.
   const state = reactive<UiState>(readState())
-  state.exerciseOpen = Object.assign(Object.create(null), state.exerciseOpen)
 
   function reload() {
-    const fresh = readState()
-    state.collapsedCategories = fresh.collapsedCategories
-    state.exerciseOpen = Object.assign(Object.create(null), fresh.exerciseOpen)
-    state.reminderSnoozedUntil = fresh.reminderSnoozedUntil
+    Object.assign(state, readState())
   }
 
   // Another tab changed the view state: adopt it, so a stale tab never writes old state back.
@@ -71,7 +53,7 @@ export const useUiStore = defineStore('ui', () => {
 
   function save() {
     try {
-      storage()?.setItem(UI_STATE_KEY, JSON.stringify(state))
+      browserStorage()?.setItem(UI_STATE_KEY, JSON.stringify(state))
     } catch {
       // Not critical; the view simply resets on the next load.
     }
@@ -88,27 +70,16 @@ export const useUiStore = defineStore('ui', () => {
     save()
   }
 
-  function exerciseOpenChoice(exerciseId: string): boolean | undefined {
-    return state.exerciseOpen[exerciseId]
-  }
-
-  function setExerciseOpen(exerciseId: string, open: boolean) {
-    state.exerciseOpen[exerciseId] = open
-    save()
-  }
-
   function snoozeReminder(until: Date) {
     state.reminderSnoozedUntil = until.toISOString()
     save()
   }
 
-  /** Drops entries for categories and exercises that no longer exist. */
-  function prune(categoryIds: Set<string>, exerciseIds: Set<string>) {
+  /** Drops entries for categories that no longer exist. */
+  function prune(categoryIds: Set<string>) {
     const collapsed = state.collapsedCategories.filter((id) => categoryIds.has(id))
-    const staleExercises = Object.keys(state.exerciseOpen).filter((id) => !exerciseIds.has(id))
-    if (collapsed.length === state.collapsedCategories.length && staleExercises.length === 0) return
+    if (collapsed.length === state.collapsedCategories.length) return
     state.collapsedCategories = collapsed
-    for (const id of staleExercises) delete state.exerciseOpen[id]
     save()
   }
 
@@ -116,8 +87,6 @@ export const useUiStore = defineStore('ui', () => {
     state,
     isCategoryCollapsed,
     toggleCategory,
-    exerciseOpenChoice,
-    setExerciseOpen,
     snoozeReminder,
     prune,
   }

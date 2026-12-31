@@ -267,6 +267,24 @@ describe('gym data domain', () => {
     expect(Object.prototype).not.toHaveProperty('name')
   })
 
+  it('keeps a valid rest duration per exercise and drops anything else', () => {
+    const withRest = (restSeconds: unknown) =>
+      parseGymData(
+        JSON.stringify({
+          version: GYM_DATA_VERSION,
+          categories: [{ ...category(), exercises: [{ ...category().exercises[0], restSeconds }] }],
+        }),
+      )
+
+    const kept = withRest(180)
+    expect(kept.ok && kept.categories[0]?.exercises[0]?.restSeconds).toBe(180)
+    for (const invalid of [0, 14, 601, 90.5, '90', null]) {
+      const result = withRest(invalid)
+      expect(result.ok && result.categories[0]?.exercises[0]).not.toHaveProperty('restSeconds')
+      expect(result.ok && result.categories[0]?.exercises[0]?.history).toHaveLength(1)
+    }
+  })
+
   it('summarizes categories, exercises, and sets', () => {
     expect(summarizeCategories([category(), category({ id: 'empty', exercises: [] })])).toEqual({
       categories: 2,

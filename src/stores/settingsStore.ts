@@ -1,11 +1,14 @@
 import { defineStore } from 'pinia'
 import { onScopeDispose, reactive } from 'vue'
 
+import { isValidRestSeconds } from '@/domain/gymData'
+import { browserStorage } from '@/domain/storage'
+
 export const SETTINGS_KEY = 'gymbuddie:settings:v1'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
-export const REST_DURATIONS = [60, 90, 120, 180] as const
+export const REST_DURATIONS = [60, 90, 120, 180, 300] as const
 export const WEIGHT_STEPS = [1, 1.25, 2, 2.5, 5] as const
 
 export interface Settings {
@@ -42,11 +45,7 @@ export function sanitizeSettings(value: unknown): Settings {
       (v): v is ThemePreference => v === 'system' || v === 'light' || v === 'dark',
       DEFAULT_SETTINGS.theme,
     ),
-    restSeconds: pick(
-      input.restSeconds,
-      (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 15 && v <= 600,
-      DEFAULT_SETTINGS.restSeconds,
-    ),
+    restSeconds: pick(input.restSeconds, isValidRestSeconds, DEFAULT_SETTINGS.restSeconds),
     restAutoStart: pick(
       input.restAutoStart,
       (v): v is boolean => typeof v === 'boolean',
@@ -70,17 +69,9 @@ export function sanitizeSettings(value: unknown): Settings {
   }
 }
 
-function storage(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
-}
-
 function readSettings(): Settings {
   try {
-    const raw = storage()?.getItem(SETTINGS_KEY)
+    const raw = browserStorage()?.getItem(SETTINGS_KEY)
     return sanitizeSettings(raw ? JSON.parse(raw) : null)
   } catch {
     return { ...DEFAULT_SETTINGS }
@@ -97,7 +88,7 @@ export const useSettingsStore = defineStore('settings', () => {
   function update(changes: Partial<Settings>) {
     Object.assign(settings, sanitizeSettings({ ...settings, ...changes }))
     try {
-      storage()?.setItem(SETTINGS_KEY, JSON.stringify(settings))
+      browserStorage()?.setItem(SETTINGS_KEY, JSON.stringify(settings))
     } catch {
       // Preferences still apply for this session.
     }
