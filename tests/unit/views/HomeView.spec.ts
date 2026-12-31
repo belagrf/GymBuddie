@@ -64,6 +64,18 @@ describe('building a plan', () => {
     ])
   })
 
+  it('adds a typed exercise on "Fertig" instead of dropping it', async () => {
+    seed([pushCategory()])
+    wrapper = await mountApp()
+    await wrapper.get('#add-exercise-push').trigger('click')
+    await wrapper.get('#new-exercise-push-name').setValue('Fliegende')
+    await button(wrapper, 'Fertig').trigger('click')
+    await flushPromises()
+
+    expect(useGymStore().categories[0]?.exercises.at(-1)?.name).toBe('Fliegende')
+    expect(activeId()).toBe('add-exercise-push')
+  })
+
   it('asks for missing names and explains an invalid link', async () => {
     seed([pushCategory()])
     wrapper = await mountApp()
@@ -134,6 +146,15 @@ describe('the plan', () => {
 
     expect(wrapper.get('#exercise-link-bench').text()).not.toContain('Tagen')
     expect(wrapper.get('#exercise-link-dips').text()).toContain('Vor 7 Tagen: 57,5 kg × 8')
+  })
+
+  it('keeps the date of a skipped exercise after the others are done today', async () => {
+    const session = (id: string, date: string) => ({ date, sets: [{ id, weight: 60, reps: 8 }] })
+    const category = pushCategory([session('t', TODAY), session('l', '2026-07-10')])
+    category.exercises[1]!.history = [session('o', '2026-06-15')]
+    seed([category])
+    wrapper = await mountApp()
+    expect(wrapper.get('#exercise-link-dips').text()).toContain('Vor 4 Wochen: 60 kg × 8')
   })
 
   it('counts today and marks finished exercises', async () => {

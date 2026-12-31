@@ -180,6 +180,26 @@ describe('logging sets', () => {
     expect(wrapper.text()).not.toContain('Satz 1 gespeichert')
   })
 
+  it('explains a failed save of the untouched suggestion and a failed undo', async () => {
+    await open()
+    const blockedWrites = failDataWrites()
+    await submit()
+    expect(wrapper.get('form [role="alert"]').text()).toContain('nicht gespeichert')
+    expect(wrapper.text()).toContain('Satz 1 speichern')
+    expect(useRestTimerStore().running).toBe(false)
+
+    blockedWrites.mockRestore()
+    await submit()
+    expect(wrapper.find('form [role="alert"]').exists()).toBe(false)
+    expect(todaysSets()).toHaveLength(1)
+
+    failDataWrites()
+    await button(wrapper, 'Rückgängig').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('form [role="alert"]').text()).toContain('nicht entfernt')
+    expect(todaysSets()).toHaveLength(1)
+  })
+
   it('confirms the set and takes it back on request', async () => {
     await open()
     await logSet('55', '5')
@@ -287,6 +307,18 @@ describe('changing sets', () => {
 
     expect(tableRows()[0]).toEqual(['1', '60 kg × 8', '61 kg × 8'])
     expect(activeId()).toBe(`set-${id}`)
+  })
+
+  it('closes the editor of a set that "Rückgängig" removes', async () => {
+    await open()
+    await submit()
+    await wrapper.get(`#set-${todaysSets()[0]!.id}`).trigger('click')
+    const logger = wrapper.get('form[aria-label="Satz eintragen"]')
+    expect(logger.classes()).not.toContain('logger-sticky')
+
+    await button(wrapper, 'Rückgängig').trigger('click')
+    await flushPromises()
+    expect(logger.classes()).toContain('logger-sticky')
   })
 
   it('keeps the editor open with a message when a change is invalid or cannot be saved', async () => {

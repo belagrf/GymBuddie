@@ -280,7 +280,7 @@ function copyDomId(copy: RecoveryCopy) {
       </button>
 
       <label
-        class="btn btn-secondary relative cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
+        class="btn btn-secondary relative cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus"
       >
         Backup importieren
         <input

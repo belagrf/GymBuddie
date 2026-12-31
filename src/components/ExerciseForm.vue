@@ -24,11 +24,16 @@ const props = defineProps<{
   exercise?: Exercise
   /** Categories the exercise can move to. */
   categories?: Category[]
+  /** The second button saves a typed name before it closes, so "Fertig" never loses one. */
+  savesOnClose?: boolean
   /** Why the last attempt to save failed. */
   error: string
 }>()
 
-const emit = defineEmits<{ submit: [values: ExerciseFormValues]; cancel: [] }>()
+const emit = defineEmits<{
+  submit: [values: ExerciseFormValues, finished: boolean]
+  cancel: []
+}>()
 
 const settingsStore = useSettingsStore()
 const nameId = `${props.formId}-name`
@@ -51,7 +56,12 @@ const restOptions = computed(() =>
 
 void focusById(nameId)
 
-function submit() {
+function close() {
+  if (props.savesOnClose && values.name.trim()) submit(true)
+  else emit('cancel')
+}
+
+function submit(finished: boolean) {
   errors.name = values.name.trim() ? '' : 'Gib einen Namen für die Übung ein.'
   errors.videoUrl =
     normalizeVideoUrl(values.videoUrl) === null
@@ -61,7 +71,7 @@ function submit() {
     void focusById(errors.name ? nameId : urlId)
     return
   }
-  emit('submit', { ...values, name: values.name.trim() })
+  emit('submit', { ...values, name: values.name.trim() }, finished)
 }
 </script>
 
@@ -70,7 +80,7 @@ function submit() {
     class="rounded-lg bg-surface p-4"
     novalidate
     :aria-labelledby="`${formId}-title`"
-    @submit.prevent="submit"
+    @submit.prevent="submit(false)"
     @keydown.esc="emit('cancel')"
   >
     <!-- New exercises are added inside a category section, existing ones changed on their screen. -->
@@ -140,7 +150,7 @@ function submit() {
     <p v-if="error" class="field-error mt-3" role="alert">{{ error }}</p>
     <div class="mt-4 flex flex-wrap gap-2">
       <button type="submit" class="btn btn-primary">{{ submitLabel }}</button>
-      <button type="button" class="btn btn-secondary" @click="emit('cancel')">
+      <button type="button" class="btn btn-secondary" @click="close">
         {{ cancelLabel }}
       </button>
     </div>

@@ -17,11 +17,10 @@ export function useSetForm(ids: { weight: string; reps: string }) {
   function fill(set: SetValues) {
     values.weight = formatWeightInput(set.weight)
     values.reps = String(set.reps)
-    clearErrors()
-  }
-
-  function clearErrors() {
-    Object.assign(errors, { weight: '', reps: '', form: '' })
+    // A failed save changes the suggestion back, which fills the form again: its message in
+    // errors.form has to stay until the next attempt.
+    errors.weight = ''
+    errors.reps = ''
   }
 
   /** The valid set, or null after pointing out what is wrong and focusing the first such field. */

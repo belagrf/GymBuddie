@@ -27,13 +27,19 @@ const formError = ref('')
 
 const collapsed = computed(() => uiStore.isCategoryCollapsed(props.category.id))
 
-/** When the category was trained last, and the time before if that is today. */
-const trainingDates = computed(() => {
-  const dates = props.category.exercises.flatMap(({ history }) => history[0]?.date ?? [])
-  return [...new Set(dates)].sort().reverse()
-})
-const lastDate = computed(() => trainingDates.value[0])
-const usualDate = computed(() => trainingDates.value.find((date) => date !== props.today))
+function latest(dates: (string | undefined)[]) {
+  return dates.reduce((newest, date) => (date && (!newest || date > newest) ? date : newest), '')
+}
+
+/** When the category was trained last, and the last time before today. */
+const lastDate = computed(() => latest(props.category.exercises.map((e) => e.history[0]?.date)))
+const lastDateBefore = computed(() =>
+  latest(
+    props.category.exercises.map(
+      ({ history }) => history.find((session) => session.date !== props.today)?.date,
+    ),
+  ),
+)
 
 const rows = computed(() =>
   props.category.exercises.map((exercise) => {
@@ -42,7 +48,7 @@ const rows = computed(() =>
     if (!session) return { id: exercise.id, name: exercise.name, isToday, summary: '' }
 
     // Only exercises that were skipped the last time need a date of their own.
-    const when = isToday || session.date !== usualDate.value ? session.date : null
+    const when = isToday || session.date !== lastDateBefore.value ? session.date : null
     const sets = formatSets(setsInOrder(session))
     const day = when ? formatRelativeDay(when, props.today) : ''
     return {
@@ -64,7 +70,7 @@ function closeForm() {
   void focusById(`add-exercise-${props.category.id}`)
 }
 
-function addExercise({ name, videoUrl }: ExerciseFormValues) {
+function addExercise({ name, videoUrl }: ExerciseFormValues, finished: boolean) {
   const result = gymStore.addExercise(props.category.id, name, videoUrl)
   if (!result.ok) {
     formError.value = result.error
@@ -73,7 +79,8 @@ function addExercise({ name, videoUrl }: ExerciseFormValues) {
   formError.value = ''
   showStatus(`„${name}“ hinzugefügt.`)
   // A plan usually gets several exercises in a row, so the form is ready for the next one.
-  formKey.value += 1
+  if (finished) closeForm()
+  else formKey.value += 1
 }
 </script>
 
@@ -135,6 +142,7 @@ function addExercise({ name, videoUrl }: ExerciseFormValues) {
         :title="`Neue Übung für ${category.name}`"
         submit-label="Übung hinzufügen"
         :cancel-label="rows.length > 0 ? 'Fertig' : 'Abbrechen'"
+        :saves-on-close="rows.length > 0"
         :category-id="category.id"
         :error="formError"
         @submit="addExercise"

@@ -19,10 +19,18 @@ export function suggestNextSet(today: SetValues[], previous: SetValues[]): SetVa
   const plannedBefore = previous[today.length - 1]
   if (!planned || !plannedBefore) return { weight: lastToday.weight, reps: lastToday.reps }
 
-  const weight = planned.weight + lastToday.weight - plannedBefore.weight
   return {
-    // Weights such as 1,1 kg steps would otherwise pick up floating-point noise.
-    weight: Math.max(0, Math.round(weight * MAX_DECIMALS) / MAX_DECIMALS),
+    weight: nextWeight(lastToday.weight, plannedBefore.weight, planned.weight),
     reps: planned.reps,
   }
+}
+
+function nextWeight(today: number, plannedBefore: number, planned: number): number {
+  // Last time switched between extra weight and bodyweight here; a difference means nothing then.
+  if ((planned === 0) !== (plannedBefore === 0)) return planned
+  if (today === 0) return 0
+
+  // Rounded, because steps such as 1,1 kg would otherwise pick up floating-point noise.
+  const shifted = Math.round((planned + today - plannedBefore) * MAX_DECIMALS) / MAX_DECIMALS
+  return shifted > 0 ? shifted : planned
 }

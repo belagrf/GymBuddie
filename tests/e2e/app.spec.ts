@@ -486,6 +486,19 @@ test('keeps the newest set in view above the logger in a long workout', async ({
   expect(newest.y + newest.height).toBeLessThanOrEqual(logger.y)
 })
 
+test('returns to the plan title when the exercise sits in a collapsed category', async ({
+  page,
+}) => {
+  await seedTraining(page)
+  await page.locator('#category-toggle-pull').click()
+  await page.getByRole('link', { name: 'Bankdrücken' }).click()
+  await page.getByRole('button', { name: 'Bearbeiten' }).click()
+  await page.getByLabel('Kategorie').selectOption('Pull')
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+  await page.getByRole('link', { name: 'Zurück zum Trainingsplan' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'GymBuddie' })).toBeFocused()
+})
+
 test('stays usable with text twice as large', async ({ context, page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Needs the default font size of the browser')
   const devtools = await context.newCDPSession(page)

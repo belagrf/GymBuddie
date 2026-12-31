@@ -16,7 +16,7 @@ import { normalizeVideoUrl } from '@/domain/gymData'
 import { setsInOrder, splitHistory } from '@/domain/sessions'
 import { progressSeries, recordStats, roundEstimate } from '@/domain/stats'
 import { useGymStore } from '@/stores/gymStore'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 const props = defineProps<{ exerciseId: string }>()
 
@@ -55,6 +55,16 @@ const nextExercise = computed(() => {
 
 const editingExercise = ref(false)
 const editingSetId = ref<string | null>(null)
+
+// The set can also disappear through "Rückgängig" or another tab, without its editor closing.
+watch(
+  () => located.value?.exercise.history,
+  (sessions) => {
+    const exists = sessions?.some(({ sets }) => sets.some((set) => set.id === editingSetId.value))
+    if (!exists) editingSetId.value = null
+  },
+  { deep: true },
+)
 
 function closeSettings(message: string) {
   editingExercise.value = false
