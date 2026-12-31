@@ -304,6 +304,97 @@ describe('rest timer store', () => {
     expect(reloaded.remainingSeconds).toBe(70)
   })
 
+  it('signals in the background and keeps the notice until the user is back', async () => {
+    vi.useFakeTimers()
+    const vibrate = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, vibrate })
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    const timer = useRestTimerStore()
+
+    timer.start(60)
+    visibility.mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(timer.finishedAt).not.toBeNull()
+
+    visibility.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(timer.finishedAt).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(timer.finishedAt).toBeNull()
+  })
+
+  it('finishes too when another tab reaches the end first', () => {
+    vi.useFakeTimers()
+    const vibrate = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, vibrate })
+    const timer = useRestTimerStore()
+    timer.start(60)
+
+    vi.setSystemTime(Date.now() + 59_800)
+    window.dispatchEvent(new StorageEvent('storage', { key: REST_TIMER_KEY, newValue: null }))
+    expect(timer.running).toBe(false)
+    expect(timer.finishedAt).not.toBeNull()
+    expect(vibrate).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the signal to the tab that started the rest while hidden', async () => {
+    vi.useFakeTimers()
+    const vibrate = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, vibrate })
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    const timer = useRestTimerStore()
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: REST_TIMER_KEY,
+        newValue: JSON.stringify({ endsAt: Date.now() + 10_000, totalMs: 10_000 }),
+      }),
+    )
+    expect(timer.running).toBe(true)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(timer.finishedAt).not.toBeNull()
+    expect(vibrate).not.toHaveBeenCalled()
+  })
+
+  it('keeps rests between 5 seconds and 15 minutes', () => {
+    vi.useFakeTimers()
+    const timer = useRestTimerStore()
+    timer.start(1)
+    expect(timer.remainingSeconds).toBe(5)
+    timer.start(60 * 60)
+    expect(timer.remainingSeconds).toBe(15 * 60)
+    timer.adjust(30)
+    expect(timer.remainingSeconds).toBe(15 * 60)
+  })
+
+  it('lets the audio hardware sleep between rests', async () => {
+    vi.useFakeTimers()
+    const suspend = vi.fn().mockResolvedValue(undefined)
+    const resume = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        resume = resume
+        suspend = suspend
+        close = vi.fn().mockResolvedValue(undefined)
+      },
+    )
+    const timer = useRestTimerStore()
+    timer.start(60)
+    timer.stop()
+    // A new rest right away must not be muted by the pending suspend.
+    timer.start(60)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(suspend).not.toHaveBeenCalled()
+    timer.stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(suspend).toHaveBeenCalledTimes(1)
+    expect(resume).toHaveBeenCalledTimes(2)
+  })
+
   it('drops a saved timer that already ended', () => {
     localStorage.setItem(
       REST_TIMER_KEY,

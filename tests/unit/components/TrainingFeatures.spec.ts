@@ -219,6 +219,10 @@ describe('progress chart', () => {
     expect(wrapper.get('#c-readout').text()).toContain('10.07.2026: 77 kg (62,5 kg × 7 Wdh.)')
     await svg.trigger('keydown', { key: 'ArrowLeft' })
     expect(wrapper.get('#c-readout').text()).toContain('06.07.2026')
+    await svg.trigger('keydown', { key: 'End' })
+    expect(wrapper.get('#c-readout').text()).toContain('10.07.2026')
+    await svg.trigger('keydown', { key: 'Home' })
+    expect(wrapper.get('#c-readout').text()).toContain('06.07.2026')
 
     await button(wrapper, 'Als Tabelle anzeigen').trigger('click')
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
@@ -314,6 +318,11 @@ describe('backup reminder', () => {
     await button(wrapper, 'Backup teilen').trigger('click')
     await flushPromises()
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'GymBuddie-Backup' }))
+    // Chromium rejects .json files in the share sheet, so the same contents go out as text.
+    const [file] = (share.mock.calls[0]?.[0] as { files: [File] }).files
+    expect(file.name).toBe('gymbuddie-backup-2026-07-13.txt')
+    expect(file.type).toBe('text/plain')
+    expect(useGymStore().previewBackup(await file.text()).ok).toBe(true)
     expect(useGymStore().lastExportAt).not.toBeNull()
   })
 })
@@ -330,6 +339,15 @@ describe('sharing backups from the data section', () => {
     expect(share).toHaveBeenCalled()
     expect(useGymStore().lastExportAt).toBeNull()
     expect(button(wrapper, 'Herunterladen').exists()).toBe(true)
+  })
+})
+
+describe('exporting without usable data', () => {
+  it('explains that there is nothing to back up and keeps the reminder date', async () => {
+    wrapper = mount(DataManagement)
+    await button(wrapper, 'Backup exportieren').trigger('click')
+    expect(wrapper.get('[role="alert"]').text()).toContain('noch keine Trainingsdaten')
+    expect(useGymStore().lastExportAt).toBeNull()
   })
 })
 

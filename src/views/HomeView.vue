@@ -25,7 +25,7 @@ const today = useToday()
 const reorderMode = ref(false)
 
 const inputClass =
-  'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base placeholder:text-fg-placeholder focus:border-focus focus:outline-none focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger-fg'
+  'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base placeholder:text-fg-placeholder focus:border-focus focus:outline-hidden focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger-fg'
 const secondaryButtonClass =
   'min-h-11 rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 const headerIconButtonClass =
@@ -266,7 +266,7 @@ function handleAddExercise(categoryId: string) {
               required
               :maxlength="MAX_NAME_LENGTH"
               placeholder="z. B. Push oder Pull"
-              class="min-h-11 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3 text-base transition-shadow placeholder:text-fg-placeholder focus:border-focus focus:outline-none focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger-fg"
+              class="min-h-11 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3 text-base transition-shadow placeholder:text-fg-placeholder focus:border-focus focus:outline-hidden focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger-fg"
               :aria-invalid="Boolean(categoryError)"
               :aria-describedby="categoryError ? 'category-error' : undefined"
             />

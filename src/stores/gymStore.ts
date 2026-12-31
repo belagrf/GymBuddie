@@ -85,7 +85,7 @@ export interface RecoveryCopy {
 }
 
 const STORAGE_UNAVAILABLE =
-  'Lokaler Speicher ist in diesem Browser nicht verfügbar. Änderungen gehen beim Schließen verloren.'
+  'Dieser Browser lässt GymBuddie nichts speichern, zum Beispiel weil Website-Daten blockiert sind. Erlaube Website-Daten für diese Seite und lade sie neu.'
 const NOT_FOUND =
   'Der Eintrag wurde nicht gefunden. Möglicherweise wurde er in einem anderen Tab gelöscht.'
 const CONFLICT =
@@ -809,7 +809,14 @@ export const useGymStore = defineStore('gym', () => {
     return fail(NOT_FOUND)
   }
 
-  function exportData(): string {
+  /**
+   * The backup file's contents, or null when there is nothing to back up. Data written by a newer
+   * version is exported exactly as stored: this version cannot read it, and an export of the
+   * in-memory state would be an empty or outdated file that looks like a good backup.
+   */
+  function exportData(): string | null {
+    if (writeBlock.value === 'newer-version') return readUnreadableData()
+    if (categories.value.length === 0) return null
     return JSON.stringify(createGymDataExport(toRaw(categories.value)))
   }
 
@@ -868,15 +875,24 @@ export const useGymStore = defineStore('gym', () => {
     }
 
     const serializedData = serializeGymData(parsed.categories)
+    const mayDropSnapshot = writeBlock.value !== 'unpreserved-data'
     try {
-      storage.setItem(GYM_STORAGE_KEY, serializedData)
+      try {
+        storage.setItem(GYM_STORAGE_KEY, serializedData)
+      } catch (error) {
+        // Old data, its copy, and the import may not fit side by side. The import review says the
+        // copy is only kept if there is room, so give its space to the import.
+        if (!isQuotaError(error) || !mayDropSnapshot) throw error
+        if (storage.getItem(PRE_IMPORT_BACKUP_KEY) === null) throw error
+        storage.removeItem(PRE_IMPORT_BACKUP_KEY)
+        storage.setItem(GYM_STORAGE_KEY, serializedData)
+        if (current !== null) snapshot = 'failed'
+      }
     } catch (error) {
       // The import did not happen, so the previous snapshot is still the right one.
       try {
-        if (snapshot === 'saved') {
-          if (previousSnapshot === null) storage.removeItem(PRE_IMPORT_BACKUP_KEY)
-          else storage.setItem(PRE_IMPORT_BACKUP_KEY, previousSnapshot)
-        }
+        if (previousSnapshot === null) storage.removeItem(PRE_IMPORT_BACKUP_KEY)
+        else storage.setItem(PRE_IMPORT_BACKUP_KEY, previousSnapshot)
       } catch {
         // Best effort; the live data is unchanged either way.
       }

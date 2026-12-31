@@ -78,7 +78,7 @@ async function backUpNow() {
     }
     if (outcome !== 'failed') return
   }
-  const downloaded = downloadBackup()
+  const downloaded = downloadBackup() === 'downloaded'
   showStatus(downloaded ? 'Backup heruntergeladen.' : 'Das Backup konnte nicht erstellt werden.')
   if (downloaded) moveFocusOn()
 }
