@@ -110,7 +110,7 @@ describe('DataManagement', () => {
 
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Backup exportieren')
+      .find((button) => button.text() === 'Backup herunterladen')
       ?.trigger('click')
 
     expect(click).toHaveBeenCalledTimes(1)
@@ -164,7 +164,7 @@ describe('DataManagement', () => {
     await flushPromises()
     expect(localStorage.getItem(PRE_IMPORT_BACKUP_KEY)).toBeNull()
     expect(document.activeElement?.id).toBe('data-heading')
-    expect(wrapper.text()).toContain('Kopie wurde gelöscht.')
+    expect(wrapper.text()).toContain('Kopie gelöscht.')
   })
 
   it('does not claim a snapshot when the device had no data', async () => {

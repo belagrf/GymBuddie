@@ -45,8 +45,8 @@ jobs:
       - name: Run static checks, unit tests, and production build
         run: npm run check
 
-      - name: Install Chromium
-        run: npm run test:e2e:install
+      - name: Install Chromium, WebKit, and Firefox
+        run: npm run test:e2e:install:all
 
       - name: Run browser and accessibility tests
         run: npm run test:e2e
