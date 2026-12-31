@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { downloadTextFile } from '@/composables/download'
-import { useBackupExport } from '@/composables/useBackupExport'
+import { NOTHING_TO_EXPORT, useBackupExport } from '@/composables/useBackupExport'
 import { focusById } from '@/composables/focus'
 import { useTransientMessage } from '@/composables/useTransientMessage'
 import {
@@ -100,8 +100,10 @@ const { canShareFiles, shareBackup, downloadBackup } = useBackupExport()
 
 function handleExport() {
   resetMessages()
-  if (!downloadBackup()) {
-    dataError.value = 'Das Backup konnte nicht erstellt werden.'
+  const outcome = downloadBackup()
+  if (outcome !== 'downloaded') {
+    dataError.value =
+      outcome === 'empty' ? NOTHING_TO_EXPORT : 'Das Backup konnte nicht erstellt werden.'
     return
   }
   showDataStatus('Backup wurde erstellt. Bewahre die Datei an einem sicheren Ort auf.')
@@ -288,7 +290,7 @@ function copyDomId(copy: RecoveryCopy) {
           id="import-input"
           ref="importInput"
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,text/plain,.txt"
           class="sr-only"
           @change="handleImportSelection"
         />
@@ -325,7 +327,7 @@ function copyDomId(copy: RecoveryCopy) {
         {{ describeSkipped(pendingImport.skipped, true) }}
       </p>
       <p v-else-if="pendingImport.corrections > 0" class="mt-2">
-        Einige Angaben, etwa ungültige Links, werden beim Übernehmen korrigiert.
+        Einige Angaben, etwa zu lange Namen oder ungültige Links, werden beim Übernehmen korrigiert.
       </p>
       <p class="mt-2">
         Die derzeitigen Trainingsdaten auf diesem Gerät werden vollständig ersetzt. Eine Kopie des

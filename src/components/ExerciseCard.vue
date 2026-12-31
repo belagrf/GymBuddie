@@ -11,9 +11,8 @@ import { useTransientMessage } from '@/composables/useTransientMessage'
 import { formatDateKey, formatWeight, formatWeightInput } from '@/domain/format'
 import { parseRepsInput, parseWeightInput } from '@/domain/setInput'
 import {
-  earnedRecordIds,
-  exerciseRecords,
   progressSeries,
+  recordStats,
   recordsForNewSet,
   roundEstimate,
   estimatedOneRepMax,
@@ -58,7 +57,7 @@ const weightMessage = `Gib ein Gewicht von 0 bis ${MAX_WEIGHT_KG.toLocaleString(
 const repsMessage = `Gib ganze Wiederholungen von 1 bis ${MAX_REPS.toLocaleString('de-DE')} ein.`
 
 const inputClass =
-  'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base placeholder:text-fg-placeholder focus:border-focus focus:outline-none focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger-fg'
+  'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base placeholder:text-fg-placeholder focus:border-focus focus:outline-hidden focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger-fg'
 const secondaryButtonClass =
   'min-h-11 rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 const stepperClass =
@@ -117,8 +116,9 @@ const repeatSuggestion = computed(() => {
   return previousSets.value[position] ?? previousSets.value.at(-1) ?? null
 })
 
-const records = computed(() => exerciseRecords(props.exercise.history))
-const recordSetIds = computed(() => earnedRecordIds(props.exercise.history))
+const stats = computed(() => recordStats(props.exercise.history))
+const records = computed(() => stats.value.records)
+const recordSetIds = computed(() => stats.value.earnedIds)
 const series = computed(() => progressSeries(props.exercise.history))
 
 const latestSession = computed(() => props.exercise.history[0])
@@ -227,7 +227,7 @@ function handleLogSet() {
   }
 
   // Records compare against every earlier set, so check before the new one exists.
-  const recordKinds = recordsForNewSet(props.exercise.history, { weight, reps })
+  const recordKinds = recordsForNewSet(records.value, { weight, reps })
   const result = gymStore.logSet(props.exercise.id, { weight, reps })
   if (!result.ok) {
     newSetErrors.form = `Der Satz wurde nicht gespeichert. ${result.error}`

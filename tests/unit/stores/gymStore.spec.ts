@@ -13,6 +13,7 @@ import {
 import {
   GYM_STORAGE_KEY,
   LAST_EXPORT_KEY,
+  LAST_IMPORT_KEY,
   LEGACY_BACKUP_KEY,
   LEGACY_STORAGE_KEY,
   PRE_IMPORT_BACKUP_KEY,
@@ -584,7 +585,7 @@ describe('gym store', () => {
       seedStorage()
       const store = useGymStore()
 
-      const exported = store.exportData()
+      const exported = store.exportData() ?? ''
       expect(exported).not.toContain('\n')
       expect(JSON.parse(exported)).toMatchObject({
         app: 'GymBuddie',
@@ -672,6 +673,85 @@ describe('gym store', () => {
         false,
       )
       expect(localStorage.getItem(PRE_IMPORT_BACKUP_KEY)).toBe('original snapshot')
+    })
+
+    it('gives the space of the safety copy to an import that would not fit next to it', () => {
+      const previousRaw = seedStorage()
+      localStorage.setItem(PRE_IMPORT_BACKUP_KEY, 'older snapshot')
+      const store = useGymStore()
+      const original = window.localStorage.setItem.bind(window.localStorage)
+      vi.spyOn(window.localStorage, 'setItem').mockImplementation((key, value) => {
+        if (key === GYM_STORAGE_KEY && localStorage.getItem(PRE_IMPORT_BACKUP_KEY) !== null) {
+          throw new DOMException('Full', 'QuotaExceededError')
+        }
+        original(key, value)
+      })
+
+      expect(
+        store.importBackup(backupFile([{ id: 'pull', name: 'Pull', exercises: [] }])),
+      ).toMatchObject({ ok: true, snapshot: 'failed' })
+      expect(storedCategories().map((category) => category.name)).toEqual(['Pull'])
+      expect(localStorage.getItem(GYM_STORAGE_KEY)).not.toBe(previousRaw)
+      expect(localStorage.getItem(PRE_IMPORT_BACKUP_KEY)).toBeNull()
+      expect(store.recoveryCopies).toEqual([])
+    })
+
+    it('never gives up the only copy of unreadable data for an import', () => {
+      for (const key of [
+        RECOVERY_BACKUP_KEY,
+        `${RECOVERY_BACKUP_KEY}:2`,
+        `${RECOVERY_BACKUP_KEY}:3`,
+      ]) {
+        localStorage.setItem(key, `copy ${key}`)
+      }
+      localStorage.setItem(GYM_STORAGE_KEY, '{unreadable')
+      const store = useGymStore()
+      expect(store.writeBlock).toBe('unpreserved-data')
+      const original = window.localStorage.setItem.bind(window.localStorage)
+      vi.spyOn(window.localStorage, 'setItem').mockImplementation((key, value) => {
+        if (key === GYM_STORAGE_KEY && localStorage.getItem(PRE_IMPORT_BACKUP_KEY) !== null) {
+          throw new DOMException('Full', 'QuotaExceededError')
+        }
+        original(key, value)
+      })
+
+      expect(store.importBackup(backupFile([seedCategory()])).ok).toBe(false)
+      expect(localStorage.getItem(GYM_STORAGE_KEY)).toBe('{unreadable')
+      expect(store.writeBlock).toBe('unpreserved-data')
+    })
+
+    it('remembers when data was last imported', () => {
+      const store = useGymStore()
+      expect(store.importBackup(backupFile([seedCategory()])).ok).toBe(true)
+      expect(store.lastImportAt).not.toBeNull()
+      expect(localStorage.getItem(LAST_IMPORT_KEY)).toBe(store.lastImportAt)
+    })
+
+    it('has nothing to export without any data', () => {
+      expect(useGymStore().exportData()).toBeNull()
+    })
+
+    it('exports data of a newer version exactly as stored', () => {
+      const newer = JSON.stringify({
+        app: 'GymBuddie',
+        version: GYM_DATA_VERSION + 1,
+        updatedAt: '2026-07-12T10:00:00.000Z',
+        categories: [seedCategory()],
+        plans: ['unknown to this version'],
+      })
+      localStorage.setItem(GYM_STORAGE_KEY, newer)
+      expect(useGymStore().exportData()).toBe(newer)
+    })
+
+    it('reports names that are too long instead of cutting them silently', () => {
+      const store = useGymStore()
+      const long = { ...seedCategory(), name: 'x'.repeat(130) }
+      const preview = store.previewBackup(backupFile([long]))
+      expect(preview).toMatchObject({ ok: true, skipped: 0 })
+      expect(preview.ok && preview.issues).toEqual([
+        'Ein Name mit mehr als 120 Zeichen wurde gekürzt.',
+      ])
+      expect(preview.ok && preview.categories[0]?.name).toHaveLength(120)
     })
 
     it('labels an old snapshot with its date when a new one cannot be written', () => {

@@ -7,6 +7,9 @@ export const REST_TIMER_KEY = 'gymbuddie:rest-timer:v1'
 
 const TICK_MS = 250
 const FINISHED_NOTICE_MS = 15_000
+/** How close to its end a timer removed by another tab counts as finished rather than stopped. */
+const FINISH_TOLERANCE_MS = 1_000
+const SIGNAL_MS = 1_000
 const MIN_SECONDS = 5
 const MAX_SECONDS = 15 * 60
 
@@ -38,6 +41,9 @@ export const useRestTimerStore = defineStore('restTimer', () => {
   let wakeLockPending = false
   let gestureListener: (() => void) | null = null
   let audio: AudioContext | null = null
+  let audioTimeout: ReturnType<typeof setTimeout> | undefined
+  // The tab that started the rest also signals its end while hidden; other tabs only when visible.
+  let startedHere = false
 
   const running = computed(() => endsAt.value !== null)
   const remainingMs = computed(() =>
@@ -118,6 +124,8 @@ export const useRestTimerStore = defineStore('restTimer', () => {
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: AudioContextConstructor }).webkitAudioContext
     if (!AudioContextClass) return
+    if (audioTimeout !== undefined) clearTimeout(audioTimeout)
+    audioTimeout = undefined
     try {
       audio ??= new AudioContextClass()
       void audio.resume().catch(() => undefined)
@@ -126,9 +134,18 @@ export const useRestTimerStore = defineStore('restTimer', () => {
     }
   }
 
+  /** A running audio context keeps the audio hardware awake, so it only runs during a rest. */
+  function restAudio(afterMs = 0) {
+    if (audioTimeout !== undefined) clearTimeout(audioTimeout)
+    audioTimeout = setTimeout(() => {
+      audioTimeout = undefined
+      void audio?.suspend?.().catch(() => undefined)
+    }, afterMs)
+  }
+
   function signalEnd() {
-    // Only the visible tab signals, so several open tabs do not all beep.
-    if (!settingsStore.settings.restAlert || document.visibilityState !== 'visible') return
+    if (!settingsStore.settings.restAlert) return
+    if (document.visibilityState !== 'visible' && !startedHere) return
     try {
       navigator.vibrate?.([200, 100, 200])
     } catch {
@@ -179,17 +196,28 @@ export const useRestTimerStore = defineStore('restTimer', () => {
     releaseWakeLock()
     removeGestureListeners()
     signalEnd()
+    restAudio(SIGNAL_MS)
+    startedHere = false
     finishedAt.value = Date.now()
+    // Nobody sees the notice while the app is in the background; it waits for the return.
+    if (document.visibilityState === 'visible') hideFinishedLater()
+  }
+
+  function hideFinishedLater() {
+    cancelFinishedTimeout()
+    finishedTimeout = setTimeout(dismissFinished, FINISHED_NOTICE_MS)
+  }
+
+  function cancelFinishedTimeout() {
     if (finishedTimeout !== undefined) clearTimeout(finishedTimeout)
-    finishedTimeout = setTimeout(() => {
-      finishedAt.value = null
-    }, FINISHED_NOTICE_MS)
+    finishedTimeout = undefined
   }
 
   function start(seconds = settingsStore.settings.restSeconds) {
     const clamped = Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, Math.round(seconds)))
     primeAudio()
-    finishedAt.value = null
+    startedHere = true
+    dismissFinished()
     totalMs.value = clamped * 1000
     endsAt.value = Date.now() + totalMs.value
     persist()
@@ -214,8 +242,10 @@ export const useRestTimerStore = defineStore('restTimer', () => {
   function stop({ silentlyFromOtherTab = false } = {}) {
     endsAt.value = null
     totalMs.value = 0
-    finishedAt.value = null
+    startedHere = false
+    dismissFinished()
     stopTicking()
+    restAudio()
     if (!silentlyFromOtherTab) persist()
     releaseWakeLock()
     removeGestureListeners()
@@ -224,7 +254,8 @@ export const useRestTimerStore = defineStore('restTimer', () => {
   function adopt(savedEnd: number, savedTotal: number) {
     endsAt.value = savedEnd
     totalMs.value = savedTotal
-    finishedAt.value = null
+    startedHere = false
+    dismissFinished()
     startTicking()
     void requestWakeLock()
     primeOnNextGesture()
@@ -250,6 +281,7 @@ export const useRestTimerStore = defineStore('restTimer', () => {
   }
 
   function dismissFinished() {
+    cancelFinishedTimeout()
     finishedAt.value = null
   }
 
@@ -275,7 +307,9 @@ export const useRestTimerStore = defineStore('restTimer', () => {
 
   if (typeof document !== 'undefined') {
     const handleVisibility = () => {
-      if (document.visibilityState !== 'visible' || endsAt.value === null) return
+      if (document.visibilityState !== 'visible') return
+      if (finishedAt.value !== null) hideFinishedLater()
+      if (endsAt.value === null) return
       tick()
       // The browser releases wake locks when the page is hidden; take it again.
       if (endsAt.value !== null) void requestWakeLock()
@@ -285,7 +319,11 @@ export const useRestTimerStore = defineStore('restTimer', () => {
       if (event.key !== REST_TIMER_KEY && event.key !== null) return
       const saved = readSaved(event.key === null ? null : event.newValue)
       if (saved) adopt(saved.endsAt, saved.totalMs)
-      else if (endsAt.value !== null) stop({ silentlyFromOtherTab: true })
+      else if (endsAt.value !== null) {
+        // Another tab reached the end a moment earlier: this one finishes as well.
+        if (endsAt.value - Date.now() <= FINISH_TOLERANCE_MS) finish()
+        else stop({ silentlyFromOtherTab: true })
+      }
     }
     document.addEventListener('visibilitychange', handleVisibility)
     window.addEventListener('storage', handleStorage)
@@ -294,7 +332,8 @@ export const useRestTimerStore = defineStore('restTimer', () => {
       window.removeEventListener('storage', handleStorage)
       removeGestureListeners()
       stopTicking()
-      if (finishedTimeout !== undefined) clearTimeout(finishedTimeout)
+      cancelFinishedTimeout()
+      if (audioTimeout !== undefined) clearTimeout(audioTimeout)
       releaseWakeLock()
       void audio?.close().catch(() => undefined)
     })

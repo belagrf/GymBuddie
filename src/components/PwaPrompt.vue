@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
     <Transition name="pwa-message">
       <div
         v-if="isVisible"
-        class="pointer-events-auto rounded-2xl bg-slate-900 p-4 text-white shadow-xl"
+        class="pointer-events-auto rounded-2xl border border-slate-600 bg-slate-900 p-4 text-white shadow-xl"
       >
         <p class="font-semibold">
           <template v-if="needRefresh">Eine neue Version ist verfügbar.</template>

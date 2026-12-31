@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import type { WorkoutSession } from '@/domain/gymData'
 import {
-  chronologicalSets,
-  earnedRecordIds,
   estimatedOneRepMax,
-  exerciseRecords,
   progressSeries,
-  recordsForNewSet,
+  recordsForNewSet as recordsAgainst,
+  recordStats,
   roundEstimate,
 } from '@/domain/stats'
 
@@ -29,16 +27,16 @@ const history: WorkoutSession[] = [
   },
 ]
 
+function recordsForNewSet(earlier: WorkoutSession[], candidate: { weight: number; reps: number }) {
+  return recordsAgainst(recordStats(earlier).records, candidate)
+}
+
 describe('training statistics', () => {
   it('estimates the one-repetition maximum with Epley', () => {
     expect(estimatedOneRepMax(100, 1)).toBe(100)
     expect(estimatedOneRepMax(60, 10)).toBe(80)
     expect(roundEstimate(76.66)).toBe(76.5)
     expect(roundEstimate(76.8)).toBe(77)
-  })
-
-  it('lists sets oldest first', () => {
-    expect(chronologicalSets(history).map((set) => set.id)).toEqual(['b1', 'b2', 'c1', 'c2'])
   })
 
   it('never calls the very first set a record', () => {
@@ -76,7 +74,7 @@ describe('training statistics', () => {
   })
 
   it('finds the earliest set holding each record', () => {
-    const records = exerciseRecords(history)
+    const { records } = recordStats(history)
     expect(records.heaviest?.id).toBe('b2')
     // 60 kg × 8 (≈ 76 kg) beats 62,5 kg × 6 (75 kg).
     expect(records.bestEstimate?.id).toBe('c1')
@@ -84,13 +82,14 @@ describe('training statistics', () => {
   })
 
   it('marks only records that beat an earlier set', () => {
-    expect([...earnedRecordIds(history)].sort()).toEqual(['b2', 'c1'])
+    expect([...recordStats(history).earnedIds].sort()).toEqual(['b2', 'c1'])
     expect(
-      earnedRecordIds([{ date: '2026-07-01', sets: [{ id: 'only', weight: 60, reps: 8 }] }]).size,
+      recordStats([{ date: '2026-07-01', sets: [{ id: 'only', weight: 60, reps: 8 }] }]).earnedIds
+        .size,
     ).toBe(0)
     // Three identical sets: the first holds the record trivially, nothing is marked.
     expect(
-      earnedRecordIds([
+      recordStats([
         {
           date: '2026-07-01',
           sets: [
@@ -99,8 +98,20 @@ describe('training statistics', () => {
             { id: 's1', weight: 60, reps: 8 },
           ],
         },
-      ]).size,
+      ]).earnedIds.size,
     ).toBe(0)
+  })
+
+  it('copes with more sets than a function call can take as arguments', () => {
+    const long: WorkoutSession[] = Array.from({ length: 200 }, (_, day) => ({
+      date: `day-${200 - day}`,
+      sets: Array.from({ length: 1_000 }, (_, set) => ({
+        id: `${day}-${set}`,
+        weight: 50,
+        reps: 5,
+      })),
+    }))
+    expect(recordsForNewSet(long, { weight: 55, reps: 5 })).toEqual(['weight', 'estimate'])
   })
 
   it('builds a progress series from the best set per day, oldest first', () => {
@@ -124,7 +135,7 @@ describe('training statistics', () => {
 
   it('does not mark tied bodyweight sets as records', () => {
     expect(
-      earnedRecordIds([
+      recordStats([
         {
           date: '2026-07-01',
           sets: [
@@ -132,7 +143,7 @@ describe('training statistics', () => {
             { id: 'p1', weight: 0, reps: 10 },
           ],
         },
-      ]).size,
+      ]).earnedIds.size,
     ).toBe(0)
   })
 

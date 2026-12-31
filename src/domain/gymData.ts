@@ -197,10 +197,13 @@ export function createId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-function normalizeImportedName(value: unknown): string | null {
+function normalizeImportedName(value: unknown, context: SanitizeContext): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
   if (!trimmed) return null
+  if (trimmed.length > MAX_NAME_LENGTH) {
+    recordIssue(context, `Ein Name mit mehr als ${MAX_NAME_LENGTH} Zeichen wurde gekürzt.`)
+  }
   return trimmed.slice(0, MAX_NAME_LENGTH)
 }
 
@@ -392,7 +395,7 @@ function sanitizeExercise(value: unknown, context: SanitizeContext): Exercise | 
     return null
   }
 
-  const name = normalizeImportedName(value.name)
+  const name = normalizeImportedName(value.name, context)
   if (!name) {
     recordIssue(context, 'Eine Übung ohne gültigen Namen wurde übersprungen.', 1)
     return null
@@ -420,7 +423,7 @@ function sanitizeCategory(value: unknown, context: SanitizeContext): Category | 
     return null
   }
 
-  const name = normalizeImportedName(value.name)
+  const name = normalizeImportedName(value.name, context)
   if (!name) {
     recordIssue(context, 'Eine Kategorie ohne gültigen Namen wurde übersprungen.', 1)
     return null
