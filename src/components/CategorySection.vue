@@ -83,12 +83,12 @@ function addExercise({ name, videoUrl }: ExerciseFormValues) {
       <button
         :id="`category-toggle-${category.id}`"
         type="button"
-        class="flex min-h-12 w-full items-center gap-3 rounded-lg text-left hover:bg-surface-hover"
+        class="flex min-h-12 w-full flex-wrap items-center gap-x-3 rounded-lg text-left hover:bg-surface-hover"
         :aria-expanded="!collapsed"
         :aria-controls="`category-content-${category.id}`"
         @click="uiStore.toggleCategory(category.id)"
       >
-        <span class="min-w-0 flex-1 font-display text-3xl font-semibold break-words">
+        <span class="min-w-0 flex-[1_1_7rem] font-display text-3xl font-semibold break-words">
           {{ category.name }}
         </span>
         <span v-if="lastDate" class="shrink-0 text-fg-subtle">

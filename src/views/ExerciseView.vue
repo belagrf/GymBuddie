@@ -62,11 +62,11 @@ function closeSettings(message: string) {
   void focusById('edit-exercise-btn')
 }
 
-async function keepNextSetVisible() {
+async function keepCurrentSetVisible() {
   // Long tables run underneath the logger while it is sticky, see the media query below.
   if (!window.matchMedia?.('(min-height: 35em)').matches) return
   await nextTick()
-  const row = document.querySelector<HTMLElement>('.next-set')
+  const row = document.querySelector<HTMLElement>('.current-set')
   if (typeof row?.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' })
 }
 </script>
@@ -138,7 +138,7 @@ async function keepNextSetVisible() {
           :exercise="located.exercise"
           :today-sets="todaySets"
           :previous-sets="previousSets"
-          @saved="keepNextSetVisible"
+          @saved="keepCurrentSetVisible"
         />
       </section>
 

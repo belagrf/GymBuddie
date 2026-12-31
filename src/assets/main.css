@@ -160,7 +160,8 @@
   }
 
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center font-semibold;
+    /* The transparent border becomes visible in forced colors, where backgrounds disappear. */
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-center font-semibold;
   }
 
   .btn-primary {
@@ -168,7 +169,7 @@
   }
 
   .btn-secondary {
-    @apply border border-line-strong bg-surface text-fg hover:bg-surface-hover;
+    @apply border-line-strong bg-surface text-fg hover:bg-surface-hover;
   }
 
   .btn-danger {

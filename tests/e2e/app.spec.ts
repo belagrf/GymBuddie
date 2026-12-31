@@ -474,16 +474,40 @@ test('keeps the theme, the open screen and collapsed categories across reloads',
   await expect(page.locator('#exercise-link-rows')).toBeHidden()
 })
 
-test('stays usable with text twice as large', async ({ page }) => {
+test('keeps the newest set in view above the logger in a long workout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await seedTraining(page)
+  await page.getByRole('link', { name: 'Bankdrücken' }).click()
+  for (let set = 1; set <= 9; set += 1) await saveSet(page, '60', String(set))
+
+  const newest = await page.getByRole('button', { name: /^Satz 9: .* von heute/ }).boundingBox()
+  const logger = await page.getByRole('form', { name: 'Satz eintragen' }).boundingBox()
+  if (!newest || !logger) throw new Error('Set or logger not rendered')
+  expect(newest.y + newest.height).toBeLessThanOrEqual(logger.y)
+})
+
+test('stays usable with text twice as large', async ({ context, page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Needs the default font size of the browser')
+  const devtools = await context.newCDPSession(page)
+  await devtools.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
   await page.setViewportSize({ width: 375, height: 800 })
   await seedTraining(page)
-  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+    '32px',
+  )
   await expectNoOverflow(page)
 
   await page.getByRole('link', { name: 'Bankdrücken' }).click()
-  await page.getByRole('button', { name: 'Satz 1 speichern' }).click()
+  await saveSet(page, '62,5', '8')
   await expect(page.getByRole('timer')).toBeVisible()
   await expectNoOverflow(page)
+  await expect(page.getByRole('button', { name: 'Stopp' })).toBeInViewport({ ratio: 1 })
+  // The typed weight is completely visible, too.
+  expect(
+    await page
+      .getByLabel('Gewicht (kg)')
+      .evaluate((input) => input.scrollWidth - input.clientWidth),
+  ).toBeLessThanOrEqual(0)
   await page.goto('./#/einstellungen')
   await expectNoOverflow(page)
 })

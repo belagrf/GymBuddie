@@ -26,6 +26,8 @@ const rows = computed(() => {
     previous: props.previousSets[index],
     today: props.todaySets[index],
     next: index === props.todaySets.length,
+    // The row to keep in view: the next set, or the newest one beyond last time's sets.
+    current: index === Math.min(props.todaySets.length, count - 1),
   }))
 })
 
@@ -57,7 +59,7 @@ function closeEditor(setId: string, status: string) {
       <template v-for="row in rows" :key="row.number">
         <tr
           class="scroll-mb-[calc(var(--timer-height)+21rem)] border-b border-line"
-          :class="{ 'next-set': row.next }"
+          :class="{ 'current-set': row.current }"
         >
           <th scope="row" class="h-11 font-normal text-fg-subtle">{{ row.number }}</th>
           <td v-if="previousSets.length > 0" class="text-fg-subtle">

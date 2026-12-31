@@ -116,7 +116,7 @@ watch(
               {{ formatDuration(restTimer.remainingSeconds) }}
             </span>
           </p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button
               type="button"
               class="btn btn-secondary px-3 tabular-nums"

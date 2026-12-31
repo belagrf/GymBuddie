@@ -160,10 +160,10 @@ function numberSize(value: string) {
     <div class="screen pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-5">
       <!-- A record is the one loud moment in the app: a strip in the yellow of a 15 kg plate. -->
       <div
-        class="mb-2 flex min-h-12 items-center gap-2"
+        class="mb-2 flex min-h-12 flex-wrap items-center gap-x-2"
         :class="{ 'record-strip': lastSaved?.record }"
       >
-        <div class="min-w-0 flex-1 font-semibold" aria-live="polite">
+        <div class="min-w-0 flex-[1_1_10rem] font-semibold" aria-live="polite">
           <p v-if="lastSaved?.record" class="flex items-center gap-2">
             <AppIcon name="trophy" />
             <span class="min-w-0">{{ lastSaved.record }}</span>
@@ -185,7 +185,8 @@ function numberSize(value: string) {
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
+      <!-- Side by side on every phone, below each other once large text needs the room. -->
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
         <div class="min-w-0">
           <label for="set-weight" class="block text-center text-fg-muted">Gewicht (kg)</label>
           <input
@@ -265,8 +266,12 @@ function numberSize(value: string) {
       <p v-if="errors.reps" id="set-reps-error" class="field-error">{{ errors.reps }}</p>
       <p v-if="errors.form" class="field-error" role="alert">{{ errors.form }}</p>
 
-      <div class="mt-3 flex gap-2">
-        <button id="save-set" type="submit" class="btn btn-primary min-h-14 flex-1 text-lg">
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button
+          id="save-set"
+          type="submit"
+          class="btn btn-primary min-h-14 flex-[1_1_10rem] text-lg"
+        >
           Satz {{ setNumber }} speichern
         </button>
         <button
