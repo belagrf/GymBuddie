@@ -10,11 +10,11 @@ const color = defineModel<CategoryColor | undefined>({ required: true })
 <template>
   <fieldset class="min-w-0">
     <legend class="field-label">Farbe</legend>
-    <div class="flex flex-wrap gap-2">
+    <div class="grid grid-cols-[repeat(6,minmax(0,3rem))] gap-2">
       <label
         v-for="option in CATEGORY_COLORS"
         :key="option"
-        class="color size-12 cursor-pointer rounded-full"
+        class="color aspect-square cursor-pointer rounded-full"
         :style="dayStyle(option)"
       >
         <input
@@ -41,7 +41,7 @@ const color = defineModel<CategoryColor | undefined>({ required: true })
 .color:has(:checked)::after {
   content: '';
   position: absolute;
-  inset: 0.875rem;
+  inset: 29%;
   border-radius: 999px;
   background: #000;
   pointer-events: none;
