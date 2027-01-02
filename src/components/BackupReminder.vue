@@ -66,14 +66,14 @@ const visible = computed(() => {
 
 // The reminder disappears under the focused button; continue with the next section.
 function moveFocusOn() {
-  void focusById('screen-title')
+  void focusById('new-category-heading', 'new-category')
 }
 
 async function backUpNow() {
   if (canShareFiles) {
     const outcome = await shareBackup()
     if (outcome === 'shared') {
-      showStatus('Backup geteilt.')
+      showStatus('Backup gesichert.')
       moveFocusOn()
     }
     if (outcome !== 'failed') return
@@ -94,7 +94,7 @@ function later() {
   <div>
     <section
       v-if="visible"
-      class="my-3 max-w-2xl rounded-lg border border-accent-line bg-accent-tint p-4"
+      class="mb-6 rounded-xl border border-info-line bg-info p-4 text-sm text-fg"
       aria-labelledby="backup-reminder-heading"
     >
       <h2 id="backup-reminder-heading" class="font-semibold">
@@ -111,10 +111,20 @@ function later() {
         Daten löscht oder du das Gerät wechselst.
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <button type="button" class="btn btn-primary" @click="backUpNow">
+        <button
+          type="button"
+          class="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          @click="backUpNow"
+        >
           {{ canShareFiles ? 'Backup teilen' : 'Backup herunterladen' }}
         </button>
-        <button type="button" class="btn btn-secondary" @click="later">Später</button>
+        <button
+          type="button"
+          class="min-h-11 rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          @click="later"
+        >
+          Später
+        </button>
       </div>
     </section>
     <p class="sr-only" aria-live="polite">{{ status }}</p>

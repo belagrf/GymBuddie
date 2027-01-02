@@ -27,20 +27,19 @@ Aktivierung des Service Workers funktioniert die App auch ohne Internetverbindun
 
 ## Funktionen
 
-- **Ein Tippen pro Satz:** Die Übung zeigt das letzte Training Satz für Satz neben dem heutigen und
-  füllt Gewicht und Wiederholungen des nächsten Satzes schon aus. Warst du heute schwerer oder
-  leichter unterwegs, zieht der Vorschlag mit
-- Gewicht (mit Dezimalkomma, z. B. `42,5`) und Wiederholungen mit großen **+ / −** Tasten anpassen
-  (Gewichtsschritt einstellbar) oder eintippen
-- **Pausentimer**, der nach jedem Satz startet: Countdown am unteren Rand, Ton und Vibration am Ende,
-  Bildschirm bleibt währenddessen an. Die Dauer gilt für alle Übungen oder für eine einzelne
-- **Rekorde:** Hinweis bei neuem Höchstgewicht, neuem geschätztem Maximum (Epley) oder den meisten
-  Wiederholungen ohne Zusatzgewicht, Pokal am Satz
-- **Fortschritt** pro Übung als Kurve mit Tastaturbedienung und Tabellenansicht
-- Trainingsplan mit Kategorien (z. B. Push, Pull, Beine): zu jeder Übung steht dort das letzte
-  Ergebnis, zu jeder Kategorie der letzte Trainingstag
-- Kategorien und Übungen anordnen und umbenennen, Übungen in eine andere Kategorie verschieben
-- Letzten Satz mit **Rückgängig** zurücknehmen, ältere Sätze nachträglich ändern oder löschen
+- Trainingskategorien und Übungen verwalten, umbenennen, bearbeiten und per Pfeiltasten anordnen
+- Kompakte Übungskarten mit Zusammenfassung; Übungen mit Sätzen von heute sind aufgeklappt
+- **Letztes Mal** auf einen Blick, mit **Wiederholen** für den passenden Satz vom letzten Training
+- Gewicht (mit Dezimalkomma, z. B. `42,5`) und Wiederholungen eintippen oder mit **+ / −** anpassen
+  (Gewichtsschritt einstellbar)
+- **Pausentimer**, der nach jedem Satz startet: Countdown am unteren Rand, ±‑Tasten, Ton und
+  Vibration am Ende, Bildschirm bleibt währenddessen an
+- **Rekorde**: Hinweis bei neuem Höchstgewicht oder neuem geschätztem Maximum (Epley), Pokal in der
+  Historie
+- **Fortschrittsdiagramm** pro Übung mit Tastaturbedienung und Tabellenansicht
+- Gespeicherte Sätze nachträglich bearbeiten oder löschen
+- Trainingshistorie nach Trainingstag gruppiert: die letzten drei Einheiten sofort, ältere auf Wunsch
+- Tagesfortschritt direkt auf der Startseite sehen
 - Optionale Links zu Übungsanleitungen hinterlegen (`youtube.com/…` wird automatisch zu `https://…`)
 - Backups teilen (z. B. in iCloud, Google Drive oder per Nachricht) oder herunterladen und nach einer
   Vorschau kontrolliert importieren; Erinnerung, wenn das letzte Backup älter als 14 Tage ist
@@ -51,15 +50,15 @@ Aktivierung des Service Workers funktioniert die App auch ohne Internetverbindun
 
 ## Schnellstart
 
-1. Den Namen der ersten Kategorie eingeben, z. B. „Push“, und **Kategorie anlegen** wählen.
-2. Die Übungen der Reihe nach eintragen, jeweils mit **Übung hinzufügen**, am Ende **Fertig**.
-3. Eine Übung antippen, Gewicht und Wiederholungen einstellen und **Satz 1 speichern**. Danach läuft
-   der Pausentimer.
-4. Beim nächsten Training ist jeder Satz schon ausgefüllt: speichern oder vorher anpassen. Sind alle
-   Sätze vom letzten Mal geschafft, führt **Weiter mit …** zur nächsten Übung.
-5. Unter dem Eingabefeld stehen **Fortschritt** und **Frühere Trainings** der Übung.
-6. **Plan bearbeiten** unter dem Trainingsplan ändert Reihenfolge und Kategorien, **Bearbeiten** auf
-   der Übung ihren Namen, Link, Pause und ihre Kategorie.
+1. Unter **Trainingskategorie hinzufügen** einen Namen eingeben und **Hinzufügen** wählen.
+2. In der neuen Kategorie **+ Übung hinzufügen** öffnen.
+3. **Name der Übung** und optional **Anleitung als Link** ausfüllen, danach **Übung speichern**.
+4. **Gewicht (kg)** und **Wiederholungen** eintragen oder mit **+ / −** einstellen und den
+   **Satz speichern**. Danach läuft der Pausentimer.
+5. Beim nächsten Training zeigt die Übung **Letztes Mal**; **Wiederholen** übernimmt den passenden
+   Satz.
+6. Gespeicherte Sätze in der **Trainingshistorie** prüfen oder bearbeiten, den Verlauf unter
+   **Fortschritt** ansehen.
 
 ## PWA und Offline-Verhalten
 
@@ -67,14 +66,14 @@ GymBuddie enthält ein Web-App-Manifest, einen Workbox Service Worker, eine vora
 zwischengespeicherte App-Shell und eigene Installationssymbole. Sobald eine neue Version
 bereitsteht, bietet die App ein kontrolliertes Update an.
 
-| Funktion                          | Offline verfügbar?                      |
-| --------------------------------- | --------------------------------------- |
-| App öffnen                        | Ja, nach dem ersten erfolgreichen Laden |
-| Übungen und Sätze verwalten       | Ja                                      |
-| Trainingshistorie ansehen         | Ja                                      |
-| Backup erstellen oder importieren | Ja                                      |
-| Externe Anleitungslinks öffnen    | Nein                                    |
-| Erstinstallation und App-Updates  | Benötigen eine Internetverbindung       |
+| Funktion                            | Offline verfügbar?                      |
+| ----------------------------------- | --------------------------------------- |
+| App öffnen                          | Ja, nach dem ersten erfolgreichen Laden |
+| Übungen und Sätze verwalten         | Ja                                      |
+| Trainingshistorie ansehen           | Ja                                      |
+| Backup exportieren oder importieren | Ja                                      |
+| Externe Anleitungslinks öffnen      | Nein                                    |
+| Erstinstallation und App-Updates    | Benötigen eine Internetverbindung       |
 
 Unterstützt werden aktuelle Versionen von Chrome, Edge, Firefox und Safari, auf iPhone und iPad ab
 iOS 15.4.
@@ -86,7 +85,7 @@ iOS 15.4.
 3. Die App einmal vollständig online laden, damit die Offline-Dateien gespeichert werden.
 
 > **iPhone und iPad:** Eine über **Zum Home-Bildschirm** installierte App hat einen eigenen,
-> von Safari getrennten Speicher. Wer GymBuddie vorher in Safari genutzt hat, erstellt dort ein
+> von Safari getrennten Speicher. Wer GymBuddie vorher in Safari genutzt hat, exportiert dort ein
 > Backup und importiert es anschließend in der installierten App. Danach am besten nur noch die
 > installierte App verwenden.
 
@@ -100,17 +99,17 @@ Update-Verhalten deshalb über einen Produktions-Build mit `npm run preview` pr�
 > Gerätewechsel entfernt daher den Zugriff auf die lokal gespeicherten Trainingsdaten, sofern
 > vorher kein Backup erstellt wurde.
 
-Unter **Einstellungen**, Abschnitt **Daten sichern**, lässt sich jederzeit ein vollständiges Backup
-teilen (als Textdatei `gymbuddie-backup-YYYY-MM-DD.txt`) oder herunterladen (als `.json`). Der Bereich zeigt außerdem, wann zuletzt
+Unter **Daten sichern → Backup exportieren** lässt sich jederzeit eine vollständige JSON-Datei
+mit dem Namen `gymbuddie-backup-YYYY-MM-DD.json` erstellen. Der Bereich zeigt außerdem, wann zuletzt
 ein Backup erstellt wurde und ob der Browser die Daten dauerhaft speichert. Nach dem ersten
 gespeicherten Satz bittet GymBuddie den Browser um dauerhaften Speicher (Firefox fragt dabei einmal
-nach). Ohne diese Freigabe kann der Browser die Daten bei Speichermangel löschen. Safari tut das für
+nach). Ohne diese Freigabe kann der Browser die Daten bei Speichermangel löschen – Safari tut das für
 nicht installierte Websites bereits nach sieben Tagen ohne Nutzung. Regelmäßige Backups bleiben
 deshalb wichtig.
 
 Der Import akzeptiert nur GymBuddie-Backups bis 20 MB mit mindestens einer gültigen Kategorie. Vor
 dem Ersetzen zeigt GymBuddie eine Vorschau mit Kategorien, Übungen und Sätzen des Backups sowie des
-aktuellen Stands und bietet an, die aktuellen Daten zuerst herunterzuladen.
+aktuellen Stands und bietet an, die aktuellen Daten zuerst zu exportieren.
 
 Die lokale Datenhaltung umfasst:
 
@@ -120,7 +119,7 @@ Die lokale Datenhaltung umfasst:
 - automatische Bereinigung und Validierung importierter Daten,
 - sichere Migration älterer `gymData`-Bestände,
 - Geräteeinstellungen (Design, Pausentimer, Gewichtsschritt) unter `gymbuddie:settings:v1` und der
-  Ansichtszustand (zugeklappte Kategorien) unter `gymbuddie:ui:v1`. Beides ist bewusst nicht
+  Ansichtszustand (auf- und zugeklappte Bereiche) unter `gymbuddie:ui:v1`. Beides ist bewusst nicht
   Teil von Backups,
 - Sicherungskopien unter `gymbuddie:backup:*`: der Altdatenbestand vor der Migration, bis zu drei
   unveränderte Kopien beschädigter Daten und der Datenstand vor dem letzten Import. Sie lassen sich
@@ -136,29 +135,25 @@ behandelt werden.
 
 ## Technischer Aufbau
 
-| Bereich       | Umsetzung                                 |
-| ------------- | ----------------------------------------- |
-| Oberfläche    | Vue 3, TypeScript und Tailwind CSS 4      |
-| Schriften     | Barlow und Barlow Condensed, mitgeliefert |
-| Zustand       | Pinia                                     |
-| Navigation    | Vue Router mit Hash-Adressen              |
-| Build         | Vite                                      |
-| PWA           | `vite-plugin-pwa` und Workbox             |
-| Unit-Tests    | Vitest, Vue Test Utils und jsdom          |
-| Browser-Tests | Playwright und axe-core                   |
-| Hosting       | GitHub Pages über GitHub Actions          |
+| Bereich       | Umsetzung                            |
+| ------------- | ------------------------------------ |
+| Oberfläche    | Vue 3, TypeScript und Tailwind CSS 4 |
+| Zustand       | Pinia                                |
+| Navigation    | Vue Router                           |
+| Build         | Vite                                 |
+| PWA           | `vite-plugin-pwa` und Workbox        |
+| Unit-Tests    | Vitest, Vue Test Utils und jsdom     |
+| Browser-Tests | Playwright und axe-core              |
+| Hosting       | GitHub Pages über GitHub Actions     |
 
 Wichtige Projektbereiche:
 
 | Pfad                                | Aufgabe                                                    |
 | ----------------------------------- | ---------------------------------------------------------- |
 | `src/domain/gymData.ts`             | Datenschema, Validierung, Migration und Serialisierung     |
-| `src/domain/nextSet.ts`             | Vorschlag für den nächsten Satz                            |
-| `src/domain/stats.ts`               | Rekorde und Verlauf                                        |
 | `src/stores/gymStore.ts`            | Trainingszustand, Persistenz und Tab-Synchronisierung      |
-| `src/views`                         | Trainingsplan, Übung, Plan bearbeiten und Einstellungen    |
-| `src/components/SetLogger.vue`      | Satz eintragen: Vorschlag, Tasten, Speichern, Rückgängig   |
-| `src/assets/main.css`               | Farben, Schriften und gemeinsame Bausteine der Oberfläche  |
+| `src/views/HomeView.vue`            | Hauptansicht und Verwaltung der Trainingskategorien        |
+| `src/components/ExerciseCard.vue`   | Satzerfassung, Bearbeitung und Trainingshistorie           |
 | `src/components/DataManagement.vue` | Backup-Export, Import und Speicherfehler                   |
 | `src/components/PwaPrompt.vue`      | Offline-, Update- und Service-Worker-Rückmeldungen         |
 | `vite.config.ts`                    | Basispfad, Manifest, App-Symbole und Workbox-Konfiguration |
@@ -189,22 +184,21 @@ Die lokale Anwendung ist standardmäßig unter
 
 ### Befehle
 
-| Befehl                         | Zweck                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------------- |
-| `npm run dev`                  | Entwicklungsserver starten                                                              |
-| `npm run build`                | TypeScript prüfen und Produktions-Build erzeugen                                        |
-| `npm run preview`              | Produktions-Build lokal ausliefern                                                      |
-| `npm run lint`                 | ESLint ohne automatische Änderungen ausführen                                           |
-| `npm run format:check`         | Prettier-Formatierung prüfen                                                            |
-| `npm run test:unit`            | Unit-Tests einmalig ausführen                                                           |
-| `npm run test:e2e:install`     | Chromium inklusive benötigter Systempakete installieren                                 |
-| `npm run test:e2e:install:all` | Zusätzlich WebKit (Safari) und Firefox installieren                                     |
-| `npm run test:e2e`             | Browser-, Offline- und axe-Tests ausführen; mit `ALL_BROWSERS=1` in allen drei Browsern |
-| `npm run test`                 | Unit-Tests und anschließend Browser-Tests ausführen                                     |
-| `npm run audit`                | Bei hohen oder kritischen Sicherheitslücken fehlschlagen                                |
-| `npm run lockfile:check`       | Prüfen, ob `package-lock.json` zu `package.json` passt                                  |
-| `npm run check`                | Lockfile, Lint, Format, Unit-Tests, Typen, Build und PWA                                |
-| `npm run verify:pwa`           | Vorhandenen `dist`-Build auf PWA-Artefakte prüfen                                       |
+| Befehl                     | Zweck                                                    |
+| -------------------------- | -------------------------------------------------------- |
+| `npm run dev`              | Entwicklungsserver starten                               |
+| `npm run build`            | TypeScript prüfen und Produktions-Build erzeugen         |
+| `npm run preview`          | Produktions-Build lokal ausliefern                       |
+| `npm run lint`             | ESLint ohne automatische Änderungen ausführen            |
+| `npm run format:check`     | Prettier-Formatierung prüfen                             |
+| `npm run test:unit`        | Unit-Tests einmalig ausführen                            |
+| `npm run test:e2e:install` | Chromium inklusive benötigter Systempakete installieren  |
+| `npm run test:e2e`         | Browser-, Offline- und axe-Tests ausführen               |
+| `npm run test`             | Unit-Tests und anschließend Browser-Tests ausführen      |
+| `npm run audit`            | Bei hohen oder kritischen Sicherheitslücken fehlschlagen |
+| `npm run lockfile:check`   | Prüfen, ob `package-lock.json` zu `package.json` passt   |
+| `npm run check`            | Lockfile, Lint, Format, Unit-Tests, Typen, Build und PWA |
+| `npm run verify:pwa`       | Vorhandenen `dist`-Build auf PWA-Artefakte prüfen        |
 
 Für die vollständige lokale Prüfung:
 
@@ -227,9 +221,7 @@ Die automatisierten Prüfungen decken unter anderem folgende Fälle ab:
 - Tagesgrenze um Mitternacht mit festgelegter Uhrzeit statt echter Uhr
 - vollständiger Trainingsablauf bei einer Breite von 320 Pixeln
 - Fokusführung in einem reinen Tastaturablauf
-- Wiederholung des letzten Trainings mit einem Tippen pro Satz, ohne zu scrollen
-- axe-core-Prüfung jedes Bildschirms in hellem und dunklem Design, mit geöffneten Formularen
-- doppelte Textgröße ohne abgeschnittene Inhalte
+- axe-core-Prüfung der leeren und befüllten Oberfläche sowie geöffneter Formulare
 - Service-Worker-Registrierung, Neuladen ohne Netzwerk und Weiterleitung unbekannter Pfade
 - Manifest-Semantik (ID, Scope, keine Ausrichtungssperre, Symbolgrößen) im Build
 
@@ -240,8 +232,8 @@ und bei Änderungen an `main`.
 
 1. `npm ci` installiert exakt den Lockfile-Stand.
 2. Linting, Formatierung, Unit-Tests, Typprüfung und Build werden ausgeführt.
-3. Chromium, WebKit (Safari) und Firefox prüfen Kernabläufe, Barrierefreiheit und Migration, Chromium
-   zusätzlich das Offline-Verhalten; bei Fehlern werden die Playwright-Ergebnisse als Artefakt hochgeladen.
+3. Chromium prüft Kernabläufe, Barrierefreiheit, Migration und Offline-Verhalten; bei Fehlern
+   werden die Playwright-Ergebnisse als Artefakt hochgeladen.
 4. Die erzeugten PWA-Dateien werden nochmals explizit validiert.
 5. Das Dependency-Audit läuft nach den Tests, blockiert aber weiterhin das Deployment.
 6. Nur bei `main` wird ausschließlich der erzeugte `dist`-Ordner auf GitHub Pages veröffentlicht.

@@ -17,7 +17,7 @@ export function useTheme() {
     // Match the browser and status bar to the page.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? '#12161a' : '#eceff1')
+      ?.setAttribute('content', dark ? '#020617' : '#0f172a')
   }
 
   onMounted(() => {

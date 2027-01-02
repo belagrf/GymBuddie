@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { focusById, focusScreen } from '@/composables/focus'
+import { focusById } from '@/composables/focus'
 import { useTransientMessage } from '@/composables/useTransientMessage'
-import { formatDuration } from '@/domain/format'
 import { useRestTimerStore } from '@/stores/restTimerStore'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 const restTimer = useRestTimerStore()
 const {
@@ -12,35 +11,14 @@ const {
   clear: clearAnnouncement,
 } = useTransientMessage(10_000)
 const bar = ref<HTMLElement | null>(null)
+// Where keyboard focus goes back to when the bar disappears (usually "Satz speichern").
+let returnFocusTo: HTMLElement | null = null
 
 const visible = computed(() => restTimer.running || restTimer.finishedAt !== null)
 
-// Everything else at the bottom of the screen (set logger, messages, page end) makes room for the
-// bar through --timer-height; its height depends on text size and safe area, so it is measured.
-let resizeObserver: ResizeObserver | null = null
-
-function publishHeight() {
-  const height = bar.value?.offsetHeight ?? 0
-  document.documentElement.style.setProperty('--timer-height', `${height}px`)
+function formatClock(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
-
-watch(
-  bar,
-  (element) => {
-    resizeObserver?.disconnect()
-    resizeObserver = null
-    publishHeight()
-    if (!element || typeof ResizeObserver === 'undefined') return
-    resizeObserver = new ResizeObserver(publishHeight)
-    resizeObserver.observe(element)
-  },
-  { flush: 'post' },
-)
-
-onBeforeUnmount(() => {
-  resizeObserver?.disconnect()
-  document.documentElement.style.removeProperty('--timer-height')
-})
 
 function spokenDuration(seconds: number) {
   const minutes = Math.floor(seconds / 60)
@@ -57,6 +35,9 @@ watch(
   () => restTimer.endsAt,
   (endsAt, previous) => {
     if (endsAt === null || previous !== null) return
+    if (!focusIsInside() && document.activeElement instanceof HTMLElement) {
+      returnFocusTo = document.activeElement
+    }
     announce(`Pause läuft: ${spokenDuration(restTimer.remainingSeconds)}`)
   },
 )
@@ -68,7 +49,7 @@ watch(
     if (running || !wasRunning) return
     const hadFocus = focusIsInside()
     if (restTimer.finishedAt !== null) {
-      announce('Pause vorbei, nächster Satz!')
+      announce('Pause vorbei – nächster Satz!')
       if (hadFocus) void focusById('rest-timer-close')
     } else {
       clearAnnouncement()
@@ -81,11 +62,17 @@ watch(
   visible,
   (isVisible, wasVisible) => {
     if (isVisible || !wasVisible || !focusIsInside()) return
-    // Back to logging sets, without scrolling away from what is being read.
-    void focusScreen('save-set', 'screen-title')
+    const target = returnFocusTo
+    void nextTick(() => {
+      if (target?.isConnected) target.focus()
+      else void focusById('training-heading', 'new-category')
+    })
   },
   { flush: 'pre' },
 )
+
+const buttonClass =
+  'min-h-11 min-w-11 rounded-lg border border-line-strong bg-surface px-3 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 </script>
 
 <template>
@@ -94,58 +81,51 @@ watch(
     <section
       v-if="visible"
       ref="bar"
-      class="on-rubber fixed inset-x-0 bottom-0 z-40 border-t border-line-strong pb-[env(safe-area-inset-bottom)]"
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgb(0_0_0/0.08)]"
       aria-label="Pausentimer"
     >
-      <!-- The bar drains along its top edge, readable from a distance. -->
-      <div v-if="restTimer.running" class="h-1 bg-line" aria-hidden="true">
-        <div
-          class="h-full bg-accent-fg"
-          :style="{ width: `${100 - Math.round(restTimer.progress * 100)}%` }"
-        />
-      </div>
-      <div class="screen flex min-h-16 flex-wrap items-center gap-x-2 gap-y-1 py-2">
+      <div class="mx-auto flex max-w-4xl items-center gap-2">
         <template v-if="restTimer.running">
-          <p class="flex flex-1 items-baseline gap-2">
-            <span class="hidden text-fg-muted min-[22.5rem]:inline">Pause</span>
-            <span
-              class="font-display text-4xl leading-none font-semibold tabular-nums"
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold text-fg-subtle">Pause</p>
+            <p
+              class="text-3xl leading-tight font-bold text-fg tabular-nums"
               role="timer"
               :aria-label="`Verbleibende Pause: ${spokenDuration(restTimer.remainingSeconds)}`"
             >
-              {{ formatDuration(restTimer.remainingSeconds) }}
-            </span>
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              class="btn btn-secondary px-3 tabular-nums"
-              aria-label="Pause um 15 Sekunden verkürzen"
-              @click="restTimer.adjust(-15)"
-            >
-              −15
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary px-3 tabular-nums"
-              aria-label="Pause um 30 Sekunden verlängern"
-              @click="restTimer.adjust(30)"
-            >
-              +30
-            </button>
-            <button type="button" class="btn btn-secondary px-3" @click="restTimer.stop()">
-              Stopp
-            </button>
+              {{ formatClock(restTimer.remainingSeconds) }}
+            </p>
+            <div class="mt-1 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+              <div
+                class="h-full rounded-full bg-blue-600"
+                :style="{ width: `${Math.round(restTimer.progress * 100)}%` }"
+              />
+            </div>
           </div>
+          <button
+            type="button"
+            :class="buttonClass"
+            aria-label="Pause um 15 Sekunden verkürzen"
+            @click="restTimer.adjust(-15)"
+          >
+            −15
+          </button>
+          <button
+            type="button"
+            :class="buttonClass"
+            aria-label="Pause um 30 Sekunden verlängern"
+            @click="restTimer.adjust(30)"
+          >
+            +30
+          </button>
+          <button type="button" :class="buttonClass" @click="restTimer.stop()">Stopp</button>
         </template>
         <template v-else>
-          <p class="min-w-0 flex-1 text-lg font-semibold text-success-fg">
-            Pause vorbei, nächster Satz!
-          </p>
+          <p class="min-w-0 flex-1 text-lg font-bold text-fg">Pause vorbei – nächster Satz!</p>
           <button
             id="rest-timer-close"
             type="button"
-            class="btn btn-secondary"
+            :class="buttonClass"
             @click="restTimer.dismissFinished()"
           >
             Schließen
