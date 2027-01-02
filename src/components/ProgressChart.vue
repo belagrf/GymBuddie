@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatDateKey, formatWeight } from '@/domain/format'
+import { dayNumber, formatDateKey, formatSet, formatWeight } from '@/domain/format'
 import { roundEstimate, type ProgressPoint } from '@/domain/stats'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -10,9 +10,8 @@ const props = defineProps<{
   points: ProgressPoint[]
 }>()
 
-const HEIGHT = 150
+const HEIGHT = 190
 const PAD = { top: 12, right: 14, bottom: 24, left: 40 }
-const DAY_MS = 24 * 60 * 60 * 1000
 
 // The viewBox follows the rendered width, so one unit is one CSS pixel and labels keep their size.
 const container = ref<HTMLElement | null>(null)
@@ -36,11 +35,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => resizeObserver?.disconnect())
-
-function dayNumber(dateKey: string) {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  return Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1) / DAY_MS
-}
 
 function formatValue(value: number) {
   return props.metric === 'estimate' ? `${formatWeight(roundEstimate(value))} kg` : `${value} Wdh.`
@@ -109,8 +103,8 @@ const ticks = computed(() => {
 
 const metricLabel = computed(() =>
   props.metric === 'estimate'
-    ? 'Geschätztes Maximum (bester Satz pro Tag)'
-    : 'Wiederholungen mit Körpergewicht (bester Satz pro Tag)',
+    ? 'Geschätztes Maximum pro Trainingstag'
+    : 'Meiste Wiederholungen pro Trainingstag',
 )
 
 const summary = computed(() => {
@@ -125,7 +119,7 @@ const shown = computed(() => props.points[shownIndex.value] ?? null)
 const shownCoordinates = computed(() => coordinates.value[shownIndex.value] ?? null)
 
 function describe(point: ProgressPoint) {
-  return `${formatDateKey(point.date)}: ${formatValue(point.value)} (${formatWeight(point.weight)} kg × ${point.reps} Wdh.)`
+  return `${formatDateKey(point.date)}: ${formatValue(point.value)}${props.metric === 'estimate' ? ` aus ${formatSet(point)}` : ''}`
 }
 
 const readout = computed(() => {
@@ -180,24 +174,23 @@ function handleKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <figure class="mt-3" :aria-labelledby="`${chartId}-title`">
-    <figcaption :id="`${chartId}-title`" class="text-sm font-semibold text-fg-muted">
+  <figure :aria-labelledby="`${chartId}-title`">
+    <figcaption :id="`${chartId}-title`" class="text-lg font-bold">
       {{ metricLabel }}
     </figcaption>
 
     <!-- A fixed readout instead of a floating tooltip: it can never be clipped on narrow screens. -->
-    <p v-if="shown" class="mt-1 min-h-6 text-sm text-fg" aria-hidden="true">
-      <strong class="font-semibold tabular-nums">{{ formatValue(shown.value) }}</strong>
-      <span class="text-fg-subtle">
-        · {{ formatWeight(shown.weight) }} kg × {{ shown.reps }} · {{ formatDateKey(shown.date) }}
-      </span>
+    <p v-if="shown" class="min-h-6 text-fg-subtle" aria-hidden="true">
+      <strong class="font-extrabold text-fg">{{ formatValue(shown.value) }}</strong>
+      am {{ formatDateKey(shown.date) }}
+      <template v-if="metric === 'estimate'">aus {{ formatSet(shown) }}</template>
     </p>
 
     <div ref="container" class="mt-1">
       <svg
         :viewBox="`0 0 ${width} ${HEIGHT}`"
         :height="HEIGHT"
-        class="block w-full touch-pan-y rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        class="block w-full touch-pan-y rounded-xl"
         role="img"
         tabindex="0"
         :aria-label="summary"
@@ -217,7 +210,7 @@ function handleKeydown(event: KeyboardEvent) {
             :x2="width - PAD.right"
             :y1="tick.y"
             :y2="tick.y"
-            class="stroke-chart-grid"
+            class="stroke-line"
             stroke-width="1"
           />
           <text
@@ -226,28 +219,28 @@ function handleKeydown(event: KeyboardEvent) {
             :x="PAD.left - 6"
             :y="tick.y + 4"
             text-anchor="end"
-            class="fill-fg-subtle text-[11px] tabular-nums"
+            class="fill-fg-subtle text-[13px]"
           >
             {{ formatWeight(tick.value) }}
           </text>
-          <text :x="PAD.left" :y="HEIGHT - 6" class="fill-fg-subtle text-[11px]">
+          <text :x="PAD.left" :y="HEIGHT - 6" class="fill-fg-subtle text-[13px]">
             {{ formatDateKey(points[0]?.date ?? '') }}
           </text>
           <text
             :x="width - PAD.right"
             :y="HEIGHT - 6"
             text-anchor="end"
-            class="fill-fg-subtle text-[11px]"
+            class="fill-fg-subtle text-[13px]"
           >
             {{ formatDateKey(points.at(-1)?.date ?? '') }}
           </text>
 
-          <path :d="areaPath" class="fill-chart-line" fill-opacity="0.1" />
+          <path :d="areaPath" class="fill-day" />
           <path
             :d="linePath"
-            class="stroke-chart-line"
+            class="stroke-fg"
             fill="none"
-            stroke-width="2"
+            stroke-width="3"
             stroke-linecap="round"
             stroke-linejoin="round"
           />
@@ -265,9 +258,9 @@ function handleKeydown(event: KeyboardEvent) {
             v-if="shownCoordinates"
             :cx="shownCoordinates.x"
             :cy="shownCoordinates.y"
-            r="4.5"
-            class="fill-chart-line stroke-surface"
-            stroke-width="2"
+            r="7"
+            class="fill-fg stroke-page"
+            stroke-width="3"
           />
         </g>
       </svg>
@@ -277,7 +270,7 @@ function handleKeydown(event: KeyboardEvent) {
 
     <button
       type="button"
-      class="mt-1 min-h-11 rounded-lg px-2 text-sm font-semibold text-accent-fg hover:bg-info focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      class="btn btn-quiet -ml-5"
       :aria-expanded="showTable"
       :aria-controls="`${chartId}-table`"
       @click="showTable = !showTable"
@@ -287,12 +280,12 @@ function handleKeydown(event: KeyboardEvent) {
     <div
       v-if="showTable"
       :id="`${chartId}-table`"
-      class="max-h-64 overflow-y-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      class="max-h-64 overflow-y-auto rounded-lg"
       role="region"
       tabindex="0"
       :aria-label="`Fortschrittstabelle ${exerciseName}`"
     >
-      <table class="w-full text-left text-sm">
+      <table class="w-full text-left">
         <caption class="sr-only">
           {{
             metricLabel
@@ -304,21 +297,17 @@ function handleKeydown(event: KeyboardEvent) {
         </caption>
         <thead class="text-fg-subtle">
           <tr>
-            <th scope="col" class="py-1 font-medium">Datum</th>
-            <th scope="col" class="py-1 font-medium">Bester Satz</th>
-            <th scope="col" class="py-1 text-right font-medium">
+            <th scope="col" class="py-1 font-normal">Datum</th>
+            <th scope="col" class="py-1 font-normal">Bester Satz</th>
+            <th scope="col" class="py-1 text-right font-normal">
               {{ metric === 'estimate' ? 'Geschätzt' : 'Wdh.' }}
             </th>
           </tr>
         </thead>
-        <tbody class="text-fg tabular-nums">
-          <tr
-            v-for="point in [...points].reverse()"
-            :key="point.date"
-            class="border-t border-line-subtle"
-          >
+        <tbody class="text-fg">
+          <tr v-for="point in [...points].reverse()" :key="point.date" class="border-t border-line">
             <td class="py-1">{{ formatDateKey(point.date) }}</td>
-            <td class="py-1">{{ formatWeight(point.weight) }} kg × {{ point.reps }}</td>
+            <td class="py-1">{{ formatSet(point) }}</td>
             <td class="py-1 text-right">{{ formatValue(point.value) }}</td>
           </tr>
         </tbody>

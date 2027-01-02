@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { formatWeight } from '@/domain/format'
+import { formatDuration, formatWeight } from '@/domain/format'
 import {
   REST_DURATIONS,
   WEIGHT_STEPS,
   useSettingsStore,
+  type Settings,
   type ThemePreference,
 } from '@/stores/settingsStore'
 
@@ -15,102 +16,63 @@ const themes: { value: ThemePreference; label: string }[] = [
   { value: 'dark', label: 'Dunkel' },
 ]
 
-function formatDuration(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-const optionClass =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-fg has-[:checked]:border-focus has-[:checked]:bg-info has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus'
-const checkboxRowClass = 'flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg'
+const restSwitches: {
+  key: keyof Pick<Settings, 'restAutoStart' | 'restAlert' | 'keepAwake'>
+  label: string
+}[] = [
+  { key: 'restAutoStart', label: 'Nach jedem Satz automatisch starten' },
+  { key: 'restAlert', label: 'Am Ende Ton und Vibration' },
+  { key: 'keepAwake', label: 'Bildschirm während der Pause anlassen' },
+]
 </script>
 
 <template>
-  <section
-    class="mt-10 rounded-xl border border-line bg-surface p-4 shadow-sm"
-    aria-labelledby="settings-heading"
-  >
-    <h2 id="settings-heading" class="text-lg font-bold text-fg">Einstellungen</h2>
-    <p class="mt-1 text-sm text-fg-subtle">
-      Gelten nur für dieses Gerät und sind nicht Teil von Backups.
+  <section aria-labelledby="training-settings-heading">
+    <h2 id="training-settings-heading" class="display text-2xl">Training</h2>
+    <p class="mt-1 text-fg-subtle">
+      Gilt nur auf diesem Gerät und ist nicht Teil von Backups. Eine eigene Pausendauer stellst du
+      auf der Seite einer Übung über den Stift ein.
     </p>
 
-    <fieldset class="mt-4 min-w-0">
-      <legend class="text-sm font-semibold text-fg-muted">Darstellung</legend>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <label v-for="theme in themes" :key="theme.value" :class="optionClass">
-          <input
-            type="radio"
-            name="theme"
-            class="accent-blue-600"
-            :value="theme.value"
-            :checked="settingsStore.settings.theme === theme.value"
-            @change="settingsStore.update({ theme: theme.value })"
-          />
-          {{ theme.label }}
-        </label>
-      </div>
-    </fieldset>
-
-    <fieldset class="mt-5 min-w-0">
-      <legend class="text-sm font-semibold text-fg-muted">Pausentimer</legend>
-      <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Pausendauer">
-        <label v-for="seconds in REST_DURATIONS" :key="seconds" :class="optionClass">
+    <fieldset class="mt-7 min-w-0">
+      <legend class="text-lg font-bold">Pause zwischen den Sätzen</legend>
+      <div class="choices mt-2">
+        <label v-for="seconds in REST_DURATIONS" :key="seconds" class="choice">
           <input
             type="radio"
             name="rest-duration"
-            class="accent-blue-600"
+            class="sr-only"
             :value="seconds"
             :checked="settingsStore.settings.restSeconds === seconds"
             @change="settingsStore.update({ restSeconds: seconds })"
           />
-          {{ formatDuration(seconds) }} Min.
+          {{ formatDuration(seconds) }}
         </label>
       </div>
-      <div class="mt-2 space-y-1">
-        <label :class="checkboxRowClass">
-          <input
-            type="checkbox"
-            class="h-5 w-5 accent-blue-600"
-            :checked="settingsStore.settings.restAutoStart"
-            @change="
-              settingsStore.update({ restAutoStart: ($event.target as HTMLInputElement).checked })
-            "
-          />
-          Nach jedem gespeicherten Satz automatisch starten
-        </label>
-        <label :class="checkboxRowClass">
-          <input
-            type="checkbox"
-            class="h-5 w-5 accent-blue-600"
-            :checked="settingsStore.settings.restAlert"
-            @change="
-              settingsStore.update({ restAlert: ($event.target as HTMLInputElement).checked })
-            "
-          />
-          Am Ende Ton und Vibration
-        </label>
-        <label :class="checkboxRowClass">
-          <input
-            type="checkbox"
-            class="h-5 w-5 accent-blue-600"
-            :checked="settingsStore.settings.keepAwake"
-            @change="
-              settingsStore.update({ keepAwake: ($event.target as HTMLInputElement).checked })
-            "
-          />
-          Bildschirm während der Pause eingeschaltet lassen
-        </label>
-      </div>
+      <label
+        v-for="{ key, label } in restSwitches"
+        :key="key"
+        class="flex min-h-14 cursor-pointer first-of-type:mt-3 items-center justify-between gap-4 font-semibold"
+      >
+        <span class="min-w-0">{{ label }}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="switch"
+          :checked="settingsStore.settings[key]"
+          @change="settingsStore.update({ [key]: ($event.target as HTMLInputElement).checked })"
+        />
+      </label>
     </fieldset>
 
-    <fieldset class="mt-5 min-w-0">
-      <legend class="text-sm font-semibold text-fg-muted">Gewichtsschritt für + und −</legend>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <label v-for="step in WEIGHT_STEPS" :key="step" :class="optionClass">
+    <fieldset class="mt-7 min-w-0">
+      <legend class="text-lg font-bold">Schritt der Gewichtstasten</legend>
+      <div class="choices mt-2">
+        <label v-for="step in WEIGHT_STEPS" :key="step" class="choice">
           <input
             type="radio"
             name="weight-step"
-            class="accent-blue-600"
+            class="sr-only"
             :value="step"
             :checked="settingsStore.settings.weightStep === step"
             @change="settingsStore.update({ weightStep: step })"
@@ -119,5 +81,37 @@ const checkboxRowClass = 'flex min-h-11 cursor-pointer items-center gap-3 text-s
         </label>
       </div>
     </fieldset>
+
+    <fieldset class="mt-7 min-w-0">
+      <legend class="text-lg font-bold">Darstellung</legend>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <label v-for="theme in themes" :key="theme.value" class="choice">
+          <input
+            type="radio"
+            name="theme"
+            class="sr-only"
+            :value="theme.value"
+            :checked="settingsStore.settings.theme === theme.value"
+            @change="settingsStore.update({ theme: theme.value })"
+          />
+          {{ theme.label }}
+        </label>
+      </div>
+    </fieldset>
   </section>
 </template>
+
+<style scoped>
+/* One even row on a phone, without a last option left over in a line of its own. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
+  gap: 0.375rem;
+}
+
+.choices .choice {
+  justify-content: center;
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+</style>

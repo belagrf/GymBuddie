@@ -319,13 +319,16 @@ describe('gym store', () => {
       seedStorage()
       const store = useGymStore()
 
-      expect(store.renameCategory('category-1', '  Push Day ').ok).toBe(true)
-      expect(store.renameCategory('category-1', ' ').ok).toBe(false)
+      expect(store.updateCategory('category-1', { name: '  Push Day ', color: 'pink' }).ok).toBe(
+        true,
+      )
+      expect(store.updateCategory('category-1', { name: ' ' }).ok).toBe(false)
       expect(
         store.updateExercise('exercise-1', { name: 'Bankdrücken eng', videoUrl: 'youtu.be/x' }).ok,
       ).toBe(true)
       expect(storedCategories()[0]).toMatchObject({
         name: 'Push Day',
+        color: 'pink',
         exercises: [{ name: 'Bankdrücken eng', videoUrl: 'https://youtu.be/x' }],
       })
 
@@ -392,7 +395,7 @@ describe('gym store', () => {
       const results = [
         store.logSet('exercise-1', { weight: 70, reps: 5 }),
         store.addCategory('Pull'),
-        store.renameCategory('category-1', 'Push Day'),
+        store.updateCategory('category-1', { name: 'Push Day' }),
         store.addExercise('category-1', 'Dips'),
         store.updateExercise('exercise-1', { name: 'Schrägbank' }),
         store.updateSet('exercise-1', 'set-1', { weight: 100 }),
@@ -534,18 +537,45 @@ describe('gym store', () => {
       return useGymStore()
     }
 
-    it('adds new categories at the top and new exercises at the end of their category', () => {
+    it('adds new categories and exercises at the end', () => {
       const store = seedOrdered()
       store.addCategory('Beine')
       const result = store.addExercise('push', 'Schulterdrücken')
 
-      expect(store.categories.map((category) => category.name)).toEqual(['Beine', 'Push', 'Pull'])
-      expect(store.categories[1]?.exercises.map((exercise) => exercise.name)).toEqual([
+      expect(store.categories.map((category) => category.name)).toEqual(['Push', 'Pull', 'Beine'])
+      expect(store.categories[0]?.exercises.map((exercise) => exercise.name)).toEqual([
         'Bankdrücken',
         'Dips',
         'Schulterdrücken',
       ])
-      expect(result).toMatchObject({ ok: true, id: store.categories[1]?.exercises[2]?.id })
+      expect(result).toMatchObject({ ok: true, id: store.categories[0]?.exercises[2]?.id })
+    })
+
+    it('moves an exercise to another category and back in place when saving fails', () => {
+      const store = seedOrdered()
+      const change = { name: 'Bankdrücken', categoryId: 'pull', restSeconds: 180 }
+
+      const blockWrites = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError')
+      })
+      expect(store.updateExercise('bench', change).ok).toBe(false)
+      expect(store.categories[0]?.exercises.map(({ id }) => id)).toEqual(['bench', 'dips'])
+      expect(store.locateExercise('bench')?.exercise.restSeconds).toBeUndefined()
+
+      blockWrites.mockRestore()
+      expect(store.updateExercise('bench', change).ok).toBe(true)
+      expect(storedCategories()[0]?.exercises.map(({ id }) => id)).toEqual(['dips'])
+      expect(storedCategories()[1]?.exercises.at(-1)).toMatchObject({
+        id: 'bench',
+        restSeconds: 180,
+      })
+
+      expect(store.updateExercise('bench', { name: 'Bankdrücken', restSeconds: null }).ok).toBe(
+        true,
+      )
+      expect(storedCategories()[1]?.exercises.at(-1)).not.toHaveProperty('restSeconds')
+      expect(store.updateExercise('bench', { name: 'Bankdrücken', restSeconds: 5 }).ok).toBe(false)
+      expect(store.updateExercise('bench', { name: 'Bankdrücken', categoryId: 'x' }).ok).toBe(false)
     })
 
     it('moves categories and exercises and saves the new order', () => {
