@@ -70,10 +70,10 @@ function markEdited() {
 }
 
 function describeRecord(set: SetValues, kinds: RecordKind[]) {
-  if (kinds.includes('reps')) return `Neuer Rekord: ${set.reps} Wiederholungen`
-  if (kinds.includes('weight')) return `Neuer Rekord: ${formatSet(set)}`
+  if (kinds.includes('reps')) return `${set.reps} Wiederholungen`
+  if (kinds.includes('weight')) return formatSet(set)
   const estimate = formatWeight(roundEstimate(estimatedOneRepMax(set.weight, set.reps)))
-  return `Neuer Rekord: Maximum ca. ${estimate} kg`
+  return `Maximum ca. ${estimate} kg`
 }
 
 function save() {
@@ -136,7 +136,7 @@ watch(
   <form novalidate aria-label="Satz eintragen" @submit.prevent="save">
     <!-- A record is the one loud moment in the app. -->
     <div
-      class="mt-2 flex min-h-12 flex-wrap items-center gap-x-2 font-semibold"
+      class="my-2 flex min-h-12 flex-wrap items-center gap-x-2 font-semibold"
       :class="{ record: lastSaved?.record }"
     >
       <div class="min-w-0 flex-[1_1_10rem]" aria-live="polite">
@@ -144,7 +144,9 @@ watch(
           <span class="trophy flex size-9 shrink-0 items-center justify-center rounded-full bg-day">
             <AppIcon name="trophy" class="text-black" />
           </span>
-          <span class="min-w-0 leading-tight">{{ lastSaved.record }}</span>
+          <span class="min-w-0 leading-tight">
+            Neuer Rekord: <span class="whitespace-nowrap">{{ lastSaved.record }}</span>
+          </span>
         </p>
         <p v-else-if="lastSaved" class="flex items-center gap-2">
           <AppIcon name="check" class="[stroke-width:3]" />
@@ -165,15 +167,15 @@ watch(
       </button>
     </div>
 
-    <BarbellPlates v-if="bar > 0" class="mb-2" :weight="values.weight" :bar="bar" />
+    <BarbellPlates v-if="bar > 0" class="my-2" :weight="values.weight" :bar="bar" />
     <SetFields :form="form" @edited="markEdited" />
     <p v-if="errors.form" class="field-error text-center" role="alert">{{ errors.form }}</p>
 
-    <div class="dock flex gap-2">
+    <div class="dock flex flex-wrap gap-2">
       <button
         id="save-set"
         type="submit"
-        class="save btn flex-1 px-2"
+        class="save btn flex-[1_1_10rem] px-2"
         :class="planDone ? 'btn-secondary' : 'btn-day'"
       >
         Satz {{ setNumber }} speichern
@@ -181,7 +183,7 @@ watch(
       <button
         v-if="!restTimer.running"
         type="button"
-        class="btn btn-secondary shrink-0 px-5"
+        class="btn btn-secondary px-5"
         :aria-label="`Pause starten, ${formatDuration(restSeconds)} Minuten`"
         @click="startRest"
       >

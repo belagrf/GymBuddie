@@ -27,9 +27,15 @@ Aktivierung des Service Workers funktioniert die App auch ohne Internetverbindun
 
 ## Funktionen
 
-- **Ein Tippen pro Satz:** Die Übung zeigt das letzte Training Satz für Satz neben dem heutigen und
-  füllt Gewicht und Wiederholungen des nächsten Satzes schon aus. Warst du heute schwerer oder
-  leichter unterwegs, zieht der Vorschlag mit
+- **Jeder Trainingstag hat seine Farbe:** Push, Pull oder Beine sind auf einen Blick zu erkennen, in
+  der Wochenübersicht, im Trainingsplan, auf der Übung und am Pausentimer
+- **Die Startseite weiß, was dran ist:** Die nächste Kategorie im Plan ist schon aufgeklappt, ein
+  Knopf startet das Training oder macht bei der nächsten offenen Übung weiter
+- **Ein Tippen pro Satz:** Gewicht und Wiederholungen stehen vom letzten Mal schon da. Warst du heute
+  schwerer oder leichter unterwegs, zieht der Vorschlag mit. Jeder gespeicherte Satz zeigt den
+  Unterschied zum letzten Training (z. B. `+2,5 kg`)
+- **Scheibenrechner:** Bei Langhantelübungen zeigt eine gezeichnete Stange, welche Scheiben auf jede
+  Seite gehören. Die Stange (20, 15, 10 kg oder keine) lässt sich pro Übung festlegen
 - Gewicht (mit Dezimalkomma, z. B. `42,5`) und Wiederholungen mit großen **+ / −** Tasten anpassen
   (Gewichtsschritt einstellbar) oder eintippen
 - **Pausentimer**, der nach jedem Satz startet: Countdown am unteren Rand, Ton und Vibration am Ende,
@@ -37,9 +43,8 @@ Aktivierung des Service Workers funktioniert die App auch ohne Internetverbindun
 - **Rekorde:** Hinweis bei neuem Höchstgewicht, neuem geschätztem Maximum (Epley) oder den meisten
   Wiederholungen ohne Zusatzgewicht, Pokal am Satz
 - **Fortschritt** pro Übung als Kurve mit Tastaturbedienung und Tabellenansicht
-- Trainingsplan mit Kategorien (z. B. Push, Pull, Beine): zu jeder Übung steht dort das letzte
-  Ergebnis, zu jeder Kategorie der letzte Trainingstag
-- Kategorien und Übungen anordnen und umbenennen, Übungen in eine andere Kategorie verschieben
+- Kategorien und Übungen anordnen und umbenennen, Farben wählen, Übungen in eine andere Kategorie
+  verschieben
 - Letzten Satz mit **Rückgängig** zurücknehmen, ältere Sätze nachträglich ändern oder löschen
 - Optionale Links zu Übungsanleitungen hinterlegen (`youtube.com/…` wird automatisch zu `https://…`)
 - Backups teilen (z. B. in iCloud, Google Drive oder per Nachricht) oder herunterladen und nach einer
@@ -56,10 +61,11 @@ Aktivierung des Service Workers funktioniert die App auch ohne Internetverbindun
 3. Eine Übung antippen, Gewicht und Wiederholungen einstellen und **Satz 1 speichern**. Danach läuft
    der Pausentimer.
 4. Beim nächsten Training ist jeder Satz schon ausgefüllt: speichern oder vorher anpassen. Sind alle
-   Sätze vom letzten Mal geschafft, führt **Weiter mit …** zur nächsten Übung.
+   Sätze vom letzten Mal geschafft, führt **Weiter mit …** zur nächsten Übung und nach der letzten
+   **Training beenden** zurück zur Übersicht.
 5. Unter dem Eingabefeld stehen **Fortschritt** und **Frühere Trainings** der Übung.
-6. **Plan bearbeiten** unter dem Trainingsplan ändert Reihenfolge und Kategorien, **Bearbeiten** auf
-   der Übung ihren Namen, Link, Pause und ihre Kategorie.
+6. **Plan bearbeiten** unter dem Trainingsplan ändert Reihenfolge, Namen und Farben, der Stift
+   auf der Übung ihren Namen, Link, ihre Pause, Langhantel und Kategorie.
 
 ## PWA und Offline-Verhalten
 
@@ -120,7 +126,7 @@ Die lokale Datenhaltung umfasst:
 - automatische Bereinigung und Validierung importierter Daten,
 - sichere Migration älterer `gymData`-Bestände,
 - Geräteeinstellungen (Design, Pausentimer, Gewichtsschritt) unter `gymbuddie:settings:v1` und der
-  Ansichtszustand (zugeklappte Kategorien) unter `gymbuddie:ui:v1`. Beides ist bewusst nicht
+  Ansichtszustand (verschobene Backup-Erinnerung) unter `gymbuddie:ui:v1`. Beides ist bewusst nicht
   Teil von Backups,
 - Sicherungskopien unter `gymbuddie:backup:*`: der Altdatenbestand vor der Migration, bis zu drei
   unveränderte Kopien beschädigter Daten und der Datenstand vor dem letzten Import. Sie lassen sich
@@ -136,17 +142,17 @@ behandelt werden.
 
 ## Technischer Aufbau
 
-| Bereich       | Umsetzung                                 |
-| ------------- | ----------------------------------------- |
-| Oberfläche    | Vue 3, TypeScript und Tailwind CSS 4      |
-| Schriften     | Barlow und Barlow Condensed, mitgeliefert |
-| Zustand       | Pinia                                     |
-| Navigation    | Vue Router mit Hash-Adressen              |
-| Build         | Vite                                      |
-| PWA           | `vite-plugin-pwa` und Workbox             |
-| Unit-Tests    | Vitest, Vue Test Utils und jsdom          |
-| Browser-Tests | Playwright und axe-core                   |
-| Hosting       | GitHub Pages über GitHub Actions          |
+| Bereich       | Umsetzung                            |
+| ------------- | ------------------------------------ |
+| Oberfläche    | Vue 3, TypeScript und Tailwind CSS 4 |
+| Schrift       | Mona Sans (variabel), mitgeliefert   |
+| Zustand       | Pinia                                |
+| Navigation    | Vue Router mit Hash-Adressen         |
+| Build         | Vite                                 |
+| PWA           | `vite-plugin-pwa` und Workbox        |
+| Unit-Tests    | Vitest, Vue Test Utils und jsdom     |
+| Browser-Tests | Playwright und axe-core              |
+| Hosting       | GitHub Pages über GitHub Actions     |
 
 Wichtige Projektbereiche:
 
@@ -155,6 +161,9 @@ Wichtige Projektbereiche:
 | `src/domain/gymData.ts`             | Datenschema, Validierung, Migration und Serialisierung     |
 | `src/domain/nextSet.ts`             | Vorschlag für den nächsten Satz                            |
 | `src/domain/stats.ts`               | Rekorde und Verlauf                                        |
+| `src/domain/overview.ts`            | Wochenübersicht, nächste Kategorie und nächste Übung       |
+| `src/domain/barbell.ts`             | Scheiben pro Seite und Wahl der Langhantel                 |
+| `src/domain/colors.ts`              | Farben der Kategorien                                      |
 | `src/stores/gymStore.ts`            | Trainingszustand, Persistenz und Tab-Synchronisierung      |
 | `src/views`                         | Trainingsplan, Übung, Plan bearbeiten und Einstellungen    |
 | `src/components/SetLogger.vue`      | Satz eintragen: Vorschlag, Tasten, Speichern, Rückgängig   |
@@ -230,6 +239,7 @@ Die automatisierten Prüfungen decken unter anderem folgende Fälle ab:
 - Wiederholung des letzten Trainings mit einem Tippen pro Satz, ohne zu scrollen
 - axe-core-Prüfung jedes Bildschirms in hellem und dunklem Design, mit geöffneten Formularen
 - doppelte Textgröße ohne abgeschnittene Inhalte
+- lesbarer Kontrast auf jeder Kategoriefarbe
 - Service-Worker-Registrierung, Neuladen ohne Netzwerk und Weiterleitung unbekannter Pfade
 - Manifest-Semantik (ID, Scope, keine Ausrichtungssperre, Symbolgrößen) im Build
 

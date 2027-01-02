@@ -13,11 +13,11 @@ function describe({ weekday, category, isToday }: WeekDay) {
   <ol class="grid grid-cols-7 text-center" aria-label="Diese Woche">
     <li v-for="day in days" :key="day.date">
       <span class="sr-only">{{ describe(day) }}</span>
-      <span class="block text-sm font-semibold text-fg-subtle" aria-hidden="true">
+      <span class="weekday block font-semibold text-fg-subtle" aria-hidden="true">
         {{ day.weekday }}
       </span>
       <span
-        class="mx-auto mt-1.5 flex aspect-square w-[82%] max-w-11 items-center justify-center rounded-full font-bold"
+        class="day mx-auto mt-1.5 flex aspect-square w-[82%] max-w-11 items-center justify-center rounded-full font-bold"
         :class="[
           day.category ? 'bg-day text-black' : 'bg-surface text-fg-subtle',
           { 'ring-3 ring-fg ring-offset-2 ring-offset-page': day.isToday },
@@ -30,3 +30,14 @@ function describe({ weekday, category, isToday }: WeekDay) {
     </li>
   </ol>
 </template>
+
+<style scoped>
+/* Seven days share the width, so the text may only grow as far as its circle does. */
+.weekday {
+  font-size: min(0.875rem, 4.2vw);
+}
+
+.day {
+  font-size: min(1rem, 4.2vw);
+}
+</style>

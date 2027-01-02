@@ -180,7 +180,7 @@ function closeSetEditor(message: string) {
             class="btn btn-primary mt-3 min-h-14 w-full text-lg"
             @click="goBack"
           >
-            {{ located.category.name }} geschafft
+            Training beenden
             <AppIcon name="check" class="[stroke-width:3]" />
           </button>
         </template>

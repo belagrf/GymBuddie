@@ -119,6 +119,10 @@ describe('logging sets', () => {
     expect(wrapper.text()).toContain('nicht genau steckbar')
     await wrapper.get('#set-weight').setValue('20')
     expect(wrapper.text()).toContain('Nur die Stange')
+    await wrapper.get('#set-weight').setValue('15')
+    expect(wrapper.text()).toContain('Leichter als die Stange (20 kg)')
+    await wrapper.get('#set-weight').setValue('')
+    expect(wrapper.get('.barbell').text()).toBe('')
     wrapper.unmount()
 
     await open(undefined, '/uebung/dips')
@@ -264,7 +268,7 @@ describe('logging sets', () => {
 
     // The last exercise of the day closes the training.
     await logSet('0', '10')
-    await button(wrapper, 'Push geschafft').trigger('click')
+    await button(wrapper, 'Training beenden').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
     await flushPromises()
     expect(wrapper.text()).toContain('Geschafft für heute.')

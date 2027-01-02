@@ -54,8 +54,12 @@ function closeCategoryForm() {
 
 <template>
   <div class="flex flex-1 flex-col pt-[max(1rem,env(safe-area-inset-top))]">
-    <header class="screen flex max-w-2xl items-start justify-between gap-4">
-      <h1 id="screen-title" class="display pt-1 text-3xl text-balance" tabindex="-1">
+    <header class="screen flex max-w-2xl flex-wrap items-start justify-between gap-x-4">
+      <h1
+        id="screen-title"
+        class="display min-w-0 flex-[1_1_9rem] pt-1 text-3xl text-balance"
+        tabindex="-1"
+      >
         {{ headline }}
       </h1>
       <RouterLink
@@ -124,7 +128,7 @@ function closeCategoryForm() {
               :save="addCategory"
               @cancel="closeCategoryForm"
             />
-            <div v-else class="panel-buttons flex flex-wrap gap-2">
+            <div v-else class="flex flex-wrap gap-2">
               <button
                 id="add-category"
                 type="button"

@@ -22,10 +22,8 @@ const LOOK: Record<Plate, { height: number; width: number; class: string }> = {
   1.25: { height: 38, width: 10, class: 'bg-[#9c9ca8]' },
 }
 
-const plates = computed(() => {
-  const weight = parseWeightInput(props.weight)
-  return weight === null ? null : platesPerSide(weight, props.bar)
-})
+const total = computed(() => parseWeightInput(props.weight))
+const plates = computed(() => (total.value === null ? null : platesPerSide(total.value, props.bar)))
 
 /** Keyed by position among equal plates, so adding one only animates the new one. */
 const keyed = computed(() => {
@@ -39,11 +37,14 @@ const keyed = computed(() => {
 
 /** Many plates get slimmer instead of running off the bar. */
 const squeeze = computed(() => {
-  const total = keyed.value.reduce((sum, { width }) => sum + width + 2, 0)
-  return Math.min(1, 118 / Math.max(1, total))
+  const width = keyed.value.reduce((sum, plate) => sum + plate.width + 2, 0)
+  return Math.min(1, 118 / Math.max(1, width))
 })
 
 const text = computed(() => {
+  // Nothing to say while the field is empty or half typed; the form reports real mistakes.
+  if (total.value === null) return ''
+  if (total.value < props.bar) return `Leichter als die Stange (${formatWeight(props.bar)} kg)`
   if (plates.value === null) return 'Mit diesen Scheiben nicht genau steckbar'
   if (plates.value.length === 0) return 'Nur die Stange'
   return `Pro Seite ${plates.value.map(formatWeight).join(' + ')} kg`
@@ -68,7 +69,7 @@ const text = computed(() => {
         </TransitionGroup>
       </template>
     </div>
-    <p class="mt-1 text-center text-sm font-semibold text-fg-subtle">{{ text }}</p>
+    <p class="mt-1 min-h-5 text-center text-sm font-semibold text-fg-subtle">{{ text }}</p>
   </div>
 </template>
 

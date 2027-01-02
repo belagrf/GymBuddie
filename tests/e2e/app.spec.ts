@@ -568,8 +568,12 @@ test('stays usable with text twice as large', async ({ context, page, browserNam
     '32px',
   )
   await expectNoOverflow(page)
+  await expect(page.getByRole('link', { name: 'Einstellungen' })).toBeInViewport({ ratio: 1 })
 
   await openExercise(page, 'push', 'Bankdrücken')
+  const startRest = page.getByRole('button', { name: /^Pause starten/ })
+  await startRest.scrollIntoViewIfNeeded()
+  await expect(startRest).toBeInViewport({ ratio: 1 })
   await saveSet(page, '62,5', '8')
   await expect(page.getByRole('timer')).toBeVisible()
   await expectNoOverflow(page)
