@@ -23,7 +23,7 @@ function downloadUnreadableData() {
     return
   }
   gymStore.releaseWriteBlock()
-  void focusById('new-category')
+  void focusById('screen-title')
 }
 
 function askToDiscard() {
@@ -39,7 +39,7 @@ function cancelDiscard() {
 function discardUnreadableData() {
   confirmDiscard.value = false
   gymStore.releaseWriteBlock()
-  void focusById('new-category')
+  void focusById('screen-title')
 }
 
 function reloadApp() {
@@ -48,10 +48,10 @@ function reloadApp() {
 </script>
 
 <template>
-  <div class="mb-6 space-y-3 empty:hidden">
+  <div class="my-3 space-y-3 empty:hidden">
     <div
       v-if="gymStore.writeBlock"
-      class="rounded-xl border border-danger-line bg-danger-tint p-4 text-sm text-danger-strong"
+      class="rounded-lg border border-danger-line bg-danger-tint p-4 text-fg"
       role="alert"
     >
       <p class="font-semibold">Änderungen werden derzeit nicht gespeichert.</p>
@@ -61,17 +61,13 @@ function reloadApp() {
         v-if="gymStore.writeBlock === 'unpreserved-data' && !confirmDiscard"
         class="mt-3 flex flex-wrap gap-2"
       >
-        <button
-          type="button"
-          class="min-h-11 rounded-lg bg-red-800 px-4 font-semibold text-white hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
-          @click="downloadUnreadableData"
-        >
+        <button type="button" class="btn btn-danger" @click="downloadUnreadableData">
           Rohdaten herunterladen
         </button>
         <button
           id="discard-unreadable-button"
           type="button"
-          class="min-h-11 rounded-lg border border-danger-line bg-surface px-4 font-semibold hover:bg-danger-tint-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
+          class="btn btn-secondary"
           @click="askToDiscard"
         >
           Verwerfen und weitermachen
@@ -84,17 +80,13 @@ function reloadApp() {
           nicht wiederherstellen.
         </p>
         <div class="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            class="min-h-11 rounded-lg bg-red-800 px-4 font-semibold text-white hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
-            @click="discardUnreadableData"
-          >
+          <button type="button" class="btn btn-danger" @click="discardUnreadableData">
             Endgültig verwerfen
           </button>
           <button
             id="discard-unreadable-cancel"
             type="button"
-            class="min-h-11 rounded-lg border border-danger-line bg-surface px-4 font-semibold hover:bg-danger-tint-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
+            class="btn btn-secondary"
             @click="cancelDiscard"
           >
             Abbrechen
@@ -103,13 +95,7 @@ function reloadApp() {
       </div>
 
       <div v-else class="mt-3">
-        <button
-          type="button"
-          class="min-h-11 rounded-lg bg-red-800 px-4 font-semibold text-white hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
-          @click="reloadApp"
-        >
-          App neu laden
-        </button>
+        <button type="button" class="btn btn-danger" @click="reloadApp">App neu laden</button>
       </div>
 
       <p v-if="downloadError" class="mt-2 font-semibold">{{ downloadError }}</p>
@@ -117,13 +103,13 @@ function reloadApp() {
 
     <div
       v-if="gymStore.persistenceError && !gymStore.writeBlock"
-      class="flex flex-col gap-2 rounded-xl border border-warn-line bg-warn-tint p-4 text-sm text-warn-fg sm:flex-row sm:items-center sm:justify-between"
+      class="flex flex-col gap-2 rounded-lg border border-warn-line bg-warn-tint p-4 text-fg sm:flex-row sm:items-center sm:justify-between"
       role="alert"
     >
       <p>{{ gymStore.persistenceError }}</p>
       <button
         type="button"
-        class="min-h-11 shrink-0 rounded-lg border border-warn-line bg-surface px-3 font-semibold hover:bg-warn-tint-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-warn"
+        class="btn btn-secondary shrink-0"
         @click="gymStore.clearPersistenceError()"
       >
         Hinweis schließen

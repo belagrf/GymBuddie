@@ -57,9 +57,9 @@ const storageText = computed(() => {
     return `Die Daten (${size}) sind dauerhaft gespeichert und werden vom Browser nicht automatisch gelöscht.`
   }
   if (gymStore.storagePersisted === false) {
-    return `Der Browser kann die Daten (${size}) bei Speichermangel oder längerer Nichtnutzung löschen. Exportiere regelmäßig ein Backup.`
+    return `Der Browser kann die Daten (${size}) bei Speichermangel oder längerer Nichtnutzung löschen. Sichere regelmäßig ein Backup.`
   }
-  return `Die Daten (${size}) liegen nur in diesem Browser. Exportiere regelmäßig ein Backup.`
+  return `Die Daten (${size}) liegen nur in diesem Browser. Sichere regelmäßig ein Backup.`
 })
 
 function formatSize(characters: number) {
@@ -106,13 +106,13 @@ function handleExport() {
       outcome === 'empty' ? NOTHING_TO_EXPORT : 'Das Backup konnte nicht erstellt werden.'
     return
   }
-  showDataStatus('Backup wurde erstellt. Bewahre die Datei an einem sicheren Ort auf.')
+  showDataStatus('Backup heruntergeladen. Bewahre die Datei an einem sicheren Ort auf.')
 }
 
 async function handleShare() {
   resetMessages()
   const outcome = await shareBackup()
-  if (outcome === 'shared') showDataStatus('Backup wurde geteilt.')
+  if (outcome === 'shared') showDataStatus('Backup geteilt.')
   else if (outcome === 'failed') handleExport()
 }
 
@@ -193,6 +193,16 @@ function confirmImport() {
   void focusById('import-input')
 }
 
+function describeCopy(copy: RecoveryCopy) {
+  return [
+    copy.savedAt ? `Stand ${formatDateTime(copy.savedAt)}` : '',
+    formatSize(copy.size),
+    copy.restorable ? '' : 'nicht lesbar, nur zum Herunterladen',
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 function copyFileName(copy: RecoveryCopy) {
   const slug = copy.key.replace(/^gymbuddie:backup:/, '').replace(/[^a-z0-9]+/gi, '-')
   return `gymbuddie-kopie-${slug}-${toLocalDateKey()}.json`
@@ -211,7 +221,7 @@ function downloadCopy(copy: RecoveryCopy) {
     dataError.value = 'Die Kopie konnte nicht heruntergeladen werden.'
     return
   }
-  showDataStatus('Kopie wurde heruntergeladen.')
+  showDataStatus('Kopie heruntergeladen.')
 }
 
 function restoreCopy(copy: RecoveryCopy) {
@@ -239,7 +249,7 @@ function deleteCopy(copy: RecoveryCopy) {
     dataError.value = 'Die Kopie konnte nicht gelöscht werden.'
     return
   }
-  showDataStatus('Kopie wurde gelöscht.')
+  showDataStatus('Kopie gelöscht.')
   void focusById('data-heading')
 }
 
@@ -249,41 +259,28 @@ function copyDomId(copy: RecoveryCopy) {
 </script>
 
 <template>
-  <section
-    class="mt-10 rounded-xl border border-line bg-surface p-4 shadow-sm"
-    aria-labelledby="data-heading"
-  >
-    <div>
-      <h2 id="data-heading" class="text-lg font-bold text-fg focus:outline-none" tabindex="-1">
-        Daten sichern
-      </h2>
-      <p class="mt-1 text-sm text-fg-subtle">{{ storageText }}</p>
-      <p class="mt-1 text-sm text-fg-subtle">{{ lastExportText }}</p>
-    </div>
+  <section aria-labelledby="data-heading">
+    <h2 id="data-heading" class="font-display text-2xl font-semibold" tabindex="-1">
+      Daten sichern
+    </h2>
+    <p class="text-fg-subtle">{{ storageText }}</p>
+    <p class="mt-1 font-semibold">{{ lastExportText }}</p>
 
     <div class="mt-4 flex flex-wrap gap-2">
-      <button
-        v-if="canShareFiles"
-        type="button"
-        class="min-h-11 rounded-lg bg-inverse px-4 font-semibold text-inverse-fg transition-colors hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-neutral"
-        @click="handleShare"
-      >
+      <button v-if="canShareFiles" type="button" class="btn btn-primary" @click="handleShare">
         Backup teilen
       </button>
       <button
         type="button"
-        :class="
-          canShareFiles
-            ? 'min-h-11 rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
-            : 'min-h-11 rounded-lg bg-inverse px-4 font-semibold text-inverse-fg transition-colors hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-neutral'
-        "
+        class="btn"
+        :class="canShareFiles ? 'btn-secondary' : 'btn-primary'"
         @click="handleExport"
       >
-        {{ canShareFiles ? 'Herunterladen' : 'Backup exportieren' }}
+        Backup herunterladen
       </button>
 
       <label
-        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg transition-colors hover:bg-surface-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus"
+        class="btn btn-secondary relative cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus"
       >
         Backup importieren
         <input
@@ -299,28 +296,24 @@ function copyDomId(copy: RecoveryCopy) {
 
     <div
       v-if="pendingImport"
-      class="mt-4 rounded-lg border border-warn-line bg-warn-tint p-3 text-sm text-warn-fg"
+      class="mt-4 rounded-lg border border-warn-line bg-warn-tint p-4 text-fg"
       role="group"
       aria-labelledby="import-review-heading"
     >
-      <h3
-        id="import-review-heading"
-        class="font-semibold break-words focus:outline-none"
-        tabindex="-1"
-      >
+      <h3 id="import-review-heading" class="font-semibold break-words" tabindex="-1">
         „{{ pendingImport.name }}“
         {{ pendingImport.source.kind === 'file' ? 'importieren' : 'wiederherstellen' }}?
       </h3>
       <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
-        <dt class="font-medium">
+        <dt class="font-semibold">
           {{ pendingImport.source.kind === 'file' ? 'Backup' : 'Kopie' }}:
         </dt>
         <dd>{{ describeSummary(pendingImport.summary) }}</dd>
         <template v-if="pendingImport.savedAt">
-          <dt class="font-medium">Stand:</dt>
+          <dt class="font-semibold">Stand:</dt>
           <dd>{{ formatDateTime(pendingImport.savedAt) }}</dd>
         </template>
-        <dt class="font-medium">Aktuell:</dt>
+        <dt class="font-semibold">Aktuell:</dt>
         <dd>{{ describeSummary(currentSummary) }}</dd>
       </dl>
       <p v-if="pendingImport.skipped > 0" class="mt-2">
@@ -334,71 +327,49 @@ function copyDomId(copy: RecoveryCopy) {
         aktuellen Stands wird vorher gesichert, sofern genug Speicher frei ist.
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="min-h-11 rounded-lg bg-amber-800 px-4 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-warn"
-          @click="confirmImport"
-        >
-          Daten ersetzen
+        <button type="button" class="btn btn-primary" @click="confirmImport">Daten ersetzen</button>
+        <button type="button" class="btn btn-secondary" @click="handleExport">
+          Aktuelle Daten zuerst herunterladen
         </button>
-        <button
-          type="button"
-          class="min-h-11 rounded-lg border border-warn-line bg-surface px-4 font-semibold text-warn-fg hover:bg-warn-tint-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-warn"
-          @click="handleExport"
-        >
-          Aktuelle Daten zuerst exportieren
-        </button>
-        <button
-          type="button"
-          class="min-h-11 rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          @click="cancelImport"
-        >
-          Abbrechen
-        </button>
+        <button type="button" class="btn btn-secondary" @click="cancelImport">Abbrechen</button>
       </div>
     </div>
 
-    <p v-if="dataError" class="mt-3 text-sm text-danger-fg" role="alert">{{ dataError }}</p>
+    <p v-if="dataError" class="mt-3 text-danger-fg" role="alert">{{ dataError }}</p>
     <!-- Always rendered (never display:none) so screen readers announce new messages. -->
-    <p class="text-sm text-success-fg [&:not(:empty)]:mt-3" aria-live="polite">{{ dataStatus }}</p>
+    <p class="text-success-fg [&:not(:empty)]:mt-3" aria-live="polite">{{ dataStatus }}</p>
 
-    <div v-if="gymStore.recoveryCopies.length > 0" class="mt-6 border-t border-line-subtle pt-4">
-      <h3 class="font-semibold text-fg">Gesicherte Kopien auf diesem Gerät</h3>
-      <p class="mt-1 text-sm text-fg-subtle">
+    <div v-if="gymStore.recoveryCopies.length > 0" class="mt-8">
+      <h3 class="text-lg font-semibold">Automatische Kopien auf diesem Gerät</h3>
+      <p class="text-fg-subtle">
         GymBuddie legt diese Kopien automatisch an, bevor Daten ersetzt oder bereinigt werden.
       </p>
-      <ul class="mt-3 space-y-3">
+      <ul class="mt-3 border-t border-line">
         <li
           v-for="copy in gymStore.recoveryCopies"
           :key="copy.key"
-          class="rounded-lg border border-line p-3 text-sm"
+          class="border-b border-line py-3"
         >
-          <p class="font-medium break-words text-fg">{{ copy.label }}</p>
+          <p class="font-semibold break-words">{{ copy.label }}</p>
           <p class="text-fg-subtle">
-            {{ formatSize(copy.size) }}
-            <template v-if="copy.savedAt"> · Stand {{ formatDateTime(copy.savedAt) }}</template>
-            <template v-if="!copy.restorable"> · nicht lesbar, nur zum Herunterladen</template>
+            {{ describeCopy(copy) }}
           </p>
 
           <div
             v-if="confirmDeleteCopyKey === copy.key"
-            class="mt-2"
+            class="confirm-danger mt-2"
             role="group"
             :aria-label="`Löschen von ${copy.label} bestätigen`"
           >
-            <p class="text-danger-strong">Diese Kopie endgültig löschen?</p>
+            <p>Diese Kopie endgültig löschen?</p>
             <div class="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                class="min-h-11 rounded-lg bg-red-700 px-4 font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
-                @click="deleteCopy(copy)"
-              >
+              <button type="button" class="btn btn-danger" @click="deleteCopy(copy)">
                 Löschen
               </button>
               <button
                 :id="`delete-copy-cancel-${copyDomId(copy)}`"
                 type="button"
-                class="min-h-11 rounded-lg border border-line-strong bg-surface px-4 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                class="btn btn-secondary"
                 @click="cancelDeleteCopy(copy)"
               >
                 Abbrechen
@@ -409,7 +380,7 @@ function copyDomId(copy: RecoveryCopy) {
           <div v-else class="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
-              class="min-h-11 rounded-lg border border-line-strong bg-surface px-3 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              class="btn btn-secondary"
               :aria-label="`${copy.label} herunterladen`"
               @click="downloadCopy(copy)"
             >
@@ -418,7 +389,7 @@ function copyDomId(copy: RecoveryCopy) {
             <button
               v-if="copy.restorable"
               type="button"
-              class="min-h-11 rounded-lg border border-line-strong bg-surface px-3 font-semibold text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              class="btn btn-secondary"
               :aria-label="`${copy.label} wiederherstellen`"
               @click="restoreCopy(copy)"
             >
@@ -427,7 +398,7 @@ function copyDomId(copy: RecoveryCopy) {
             <button
               :id="`delete-copy-btn-${copyDomId(copy)}`"
               type="button"
-              class="min-h-11 rounded-lg border border-danger-line bg-surface px-3 font-semibold text-danger-strong hover:bg-danger-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-danger"
+              class="btn text-danger-fg hover:bg-danger-tint"
               :aria-label="`${copy.label} löschen`"
               @click="askToDeleteCopy(copy)"
             >

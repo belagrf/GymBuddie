@@ -21,10 +21,15 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // The engines of iPhones and Firefox. CI always runs them; locally they are an extra download:
+    // `npm run test:e2e:install:all`, then `ALL_BROWSERS=1 npm run test:e2e`.
+    ...(process.env.CI || process.env.ALL_BROWSERS
+      ? [
+          { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+          { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+        ]
+      : []),
   ],
   webServer: {
     command: `npm run build-only && npm run preview -- --host 127.0.0.1 --port ${port}`,
