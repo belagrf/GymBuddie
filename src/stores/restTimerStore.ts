@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 
-import { browserStorage } from '@/domain/storage'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 export const REST_TIMER_KEY = 'gymbuddie:rest-timer:v1'
@@ -15,6 +14,14 @@ const MIN_SECONDS = 5
 const MAX_SECONDS = 15 * 60
 
 type AudioContextConstructor = typeof AudioContext
+
+function storage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage
+  } catch {
+    return null
+  }
+}
 
 /**
  * The rest timer between sets. It counts down to a timestamp rather than counting ticks, so it
@@ -49,9 +56,9 @@ export const useRestTimerStore = defineStore('restTimer', () => {
 
   function persist() {
     try {
-      if (endsAt.value === null) browserStorage()?.removeItem(REST_TIMER_KEY)
+      if (endsAt.value === null) storage()?.removeItem(REST_TIMER_KEY)
       else
-        browserStorage()?.setItem(
+        storage()?.setItem(
           REST_TIMER_KEY,
           JSON.stringify({ endsAt: endsAt.value, totalMs: totalMs.value }),
         )
@@ -279,11 +286,11 @@ export const useRestTimerStore = defineStore('restTimer', () => {
   }
 
   // Resume a timer that was running before a reload; one that ended meanwhile is dropped.
-  const resumed = readSaved(browserStorage()?.getItem(REST_TIMER_KEY) ?? null)
+  const resumed = readSaved(storage()?.getItem(REST_TIMER_KEY) ?? null)
   if (resumed) adopt(resumed.endsAt, resumed.totalMs)
   else {
     try {
-      browserStorage()?.removeItem(REST_TIMER_KEY)
+      storage()?.removeItem(REST_TIMER_KEY)
     } catch {
       // Nothing to clean up.
     }

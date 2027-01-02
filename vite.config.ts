@@ -33,8 +33,8 @@ export default defineConfig({
         description: 'Dein persönlicher Fortschritts-Tracker für das Fitnessstudio.',
         lang: 'de-DE',
         categories: ['fitness', 'health', 'sports'],
-        theme_color: '#eceff1',
-        background_color: '#eceff1',
+        theme_color: '#0f172a',
+        background_color: '#f8fafc',
         display: 'standalone',
         start_url: '.',
         icons: [
@@ -59,7 +59,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

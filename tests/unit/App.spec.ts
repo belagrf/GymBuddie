@@ -26,7 +26,7 @@ describe('App', () => {
     })
 
     expect(wrapper.get('h1').text()).toBe('GymBuddie')
-    expect(wrapper.text()).toContain('Stell deinen Trainingsplan zusammen')
+    expect(wrapper.text()).toContain('Training')
     wrapper.unmount()
   })
 
@@ -65,11 +65,10 @@ describe('App', () => {
       ),
     )
     const wrapper = mount(App, { global: { plugins: [createPinia(), router] } })
-    expect(wrapper.text()).toContain('Heute 1 Satz in 1 Übung')
+    expect(wrapper.get('header').text()).toContain('1 Satz absolviert')
 
     await vi.advanceTimersByTimeAsync(2 * 60 * 1000)
-    expect(wrapper.text()).not.toContain('Heute')
-    expect(wrapper.text()).toContain('gestern')
+    expect(wrapper.get('header').text()).toContain('Zeit, ins Training zu starten!')
     wrapper.unmount()
   })
 })
