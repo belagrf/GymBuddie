@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { onScopeDispose, ref, toRaw } from 'vue'
 
+import { isValidBar } from '@/domain/barbell'
+import { assignColors, nextColor, type CategoryColor } from '@/domain/colors'
 import {
   MAX_CATEGORIES,
   MAX_EXERCISES_PER_CATEGORY,
@@ -109,6 +111,7 @@ type WriteResult = { ok: true } | { ok: false; error: string; external?: string 
 
 export const useGymStore = defineStore('gym', () => {
   const initial = loadInitialData()
+  assignColors(initial.categories)
   const categories = ref<Category[]>(initial.categories)
   const persistenceStatus = ref<PersistenceStatus>(initial.status)
   const persistenceError = ref<string | null>(initial.error)
@@ -247,6 +250,7 @@ export const useGymStore = defineStore('gym', () => {
       writeBlock.value = null
     }
 
+    assignColors(parsed.categories)
     categories.value = parsed.categories
     persistenceStatus.value = parsed.issues.length > 0 ? 'error' : 'synced'
     persistenceError.value =
@@ -385,7 +389,12 @@ export const useGymStore = defineStore('gym', () => {
       return fail(`Es sind höchstens ${MAX_CATEGORIES} Kategorien möglich.`)
     }
 
-    const category: Category = { id: createId(), name: normalizedName, exercises: [] }
+    const category: Category = {
+      id: createId(),
+      name: normalizedName,
+      color: nextColor(categories.value),
+      exercises: [],
+    }
     // New entries join the end of their list, right above the button that created them.
     categories.value.push(category)
     return commitNew(category.id, () => {
@@ -394,16 +403,20 @@ export const useGymStore = defineStore('gym', () => {
     })
   }
 
-  function renameCategory(categoryId: string, name: string): ActionResult {
-    const normalizedName = normalizeName(name)
+  function updateCategory(
+    categoryId: string,
+    updates: { name: string; color?: CategoryColor },
+  ): ActionResult {
+    const normalizedName = normalizeName(updates.name)
     if (!normalizedName) return fail(INVALID_NAME)
     const category = findCategory(categoryId)
     if (!category) return fail(NOT_FOUND)
 
-    const previousName = category.name
+    const previous = { name: category.name, color: category.color }
     category.name = normalizedName
+    if (updates.color) category.color = updates.color
     return commit(() => {
-      category.name = previousName
+      Object.assign(category, previous)
     })
   }
 
@@ -477,6 +490,7 @@ export const useGymStore = defineStore('gym', () => {
       name: string
       videoUrl?: string
       restSeconds?: number | null
+      barKg?: number
       categoryId?: string
     },
   ): ActionResult {
@@ -484,7 +498,7 @@ export const useGymStore = defineStore('gym', () => {
     if (!normalizedName) return fail(INVALID_NAME)
     const normalizedVideoUrl = normalizeVideoUrl(updates.videoUrl)
     if (normalizedVideoUrl === null) return fail(INVALID_URL)
-    const { restSeconds } = updates
+    const { restSeconds, barKg } = updates
     if (restSeconds !== undefined && restSeconds !== null && !isValidRestSeconds(restSeconds)) {
       return fail(INVALID_REST)
     }
@@ -502,6 +516,7 @@ export const useGymStore = defineStore('gym', () => {
     else delete updated.videoUrl
     if (restSeconds === null) delete updated.restSeconds
     else if (restSeconds !== undefined) updated.restSeconds = restSeconds
+    if (isValidBar(barKg)) updated.barKg = barKg
 
     const index = source.exercises.indexOf(exercise)
     source.exercises.splice(index, 1)
@@ -640,6 +655,7 @@ export const useGymStore = defineStore('gym', () => {
       return { ok: false, error: writeBlockMessage('unpreserved-data') }
     }
 
+    assignColors(parsed.categories)
     const serializedData = serializeGymData(parsed.categories)
     const mayDropSnapshot = writeBlock.value !== 'unpreserved-data'
     try {
@@ -782,7 +798,7 @@ export const useGymStore = defineStore('gym', () => {
     clearPersistenceError,
     locateExercise,
     addCategory,
-    renameCategory,
+    updateCategory,
     deleteCategory,
     moveCategory,
     addExercise,

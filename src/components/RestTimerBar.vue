@@ -86,6 +86,7 @@ watch(
   },
   { flush: 'pre' },
 )
+const remainingShare = computed(() => Math.max(0, 100 - restTimer.progress * 100))
 </script>
 
 <template>
@@ -94,32 +95,34 @@ watch(
     <section
       v-if="visible"
       ref="bar"
-      class="on-rubber fixed inset-x-0 bottom-0 z-40 border-t border-line-strong pb-[env(safe-area-inset-bottom)]"
+      class="on-day bar fixed inset-x-0 bottom-0 z-40 overflow-hidden"
+      :class="{ finished: !restTimer.running }"
       aria-label="Pausentimer"
     >
-      <!-- The bar drains along its top edge, readable from a distance. -->
-      <div v-if="restTimer.running" class="h-1 bg-line" aria-hidden="true">
-        <div
-          class="h-full bg-accent-fg"
-          :style="{ width: `${100 - Math.round(restTimer.progress * 100)}%` }"
-        />
-      </div>
-      <div class="screen flex min-h-16 flex-wrap items-center gap-x-2 gap-y-1 py-2">
+      <!-- The day's color drains out of the bar, readable from a few steps away. -->
+      <div
+        v-if="restTimer.running"
+        class="fill absolute inset-0 bg-day"
+        :style="{ clipPath: `inset(0 ${100 - remainingShare}% 0 0)` }"
+        aria-hidden="true"
+      />
+      <div
+        class="screen relative flex min-h-20 max-w-2xl flex-wrap items-center gap-x-2 gap-y-1 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      >
         <template v-if="restTimer.running">
-          <p class="flex flex-1 items-baseline gap-2">
-            <span class="hidden text-fg-muted min-[22.5rem]:inline">Pause</span>
+          <p class="flex-1">
             <span
-              class="font-display text-4xl leading-none font-semibold tabular-nums"
+              class="time display block"
               role="timer"
               :aria-label="`Verbleibende Pause: ${spokenDuration(restTimer.remainingSeconds)}`"
             >
               {{ formatDuration(restTimer.remainingSeconds) }}
             </span>
           </p>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-1.5">
             <button
               type="button"
-              class="btn btn-secondary px-3 tabular-nums"
+              class="btn btn-primary control"
               aria-label="Pause um 15 Sekunden verkürzen"
               @click="restTimer.adjust(-15)"
             >
@@ -127,25 +130,23 @@ watch(
             </button>
             <button
               type="button"
-              class="btn btn-secondary px-3 tabular-nums"
+              class="btn btn-primary control"
               aria-label="Pause um 30 Sekunden verlängern"
               @click="restTimer.adjust(30)"
             >
               +30
             </button>
-            <button type="button" class="btn btn-secondary px-3" @click="restTimer.stop()">
+            <button type="button" class="btn btn-primary control" @click="restTimer.stop()">
               Stopp
             </button>
           </div>
         </template>
         <template v-else>
-          <p class="min-w-0 flex-1 text-lg font-semibold text-success-fg">
-            Pause vorbei, nächster Satz!
-          </p>
+          <p class="min-w-0 flex-1 text-xl font-extrabold">Pause vorbei, nächster Satz!</p>
           <button
             id="rest-timer-close"
             type="button"
-            class="btn btn-secondary"
+            class="btn btn-primary"
             @click="restTimer.dismissFinished()"
           >
             Schließen
@@ -155,3 +156,44 @@ watch(
     </section>
   </div>
 </template>
+
+<style scoped>
+/* The same color, lighter: what has drained away. Black text stays readable on both. */
+.bar {
+  background: color-mix(in srgb, var(--day) 42%, #fff);
+}
+
+.fill {
+  transition: clip-path 250ms linear;
+}
+
+.time {
+  font-size: 2.75rem;
+}
+
+.control {
+  padding-inline: 0.875rem;
+}
+
+/* Time and buttons share one line down to the narrowest phones. */
+@media (max-width: 23rem) {
+  .time {
+    font-size: 2.125rem;
+  }
+
+  .control {
+    padding-inline: 0.625rem;
+  }
+}
+
+.finished {
+  background: var(--day);
+  animation: finished 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes finished {
+  from {
+    translate: 0 40%;
+  }
+}
+</style>

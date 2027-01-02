@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue'
+import BackLink from '@/components/BackLink.vue'
 import ExerciseSettings from '@/components/ExerciseSettings.vue'
 import ProgressChart from '@/components/ProgressChart.vue'
 import ScreenHeader from '@/components/ScreenHeader.vue'
 import SessionHistory from '@/components/SessionHistory.vue'
+import SetEditor from '@/components/SetEditor.vue'
 import SetLogger from '@/components/SetLogger.vue'
-import SetTable from '@/components/SetTable.vue'
+import SetTiles from '@/components/SetTiles.vue'
 import StorageNotice from '@/components/StorageNotice.vue'
 import { focusById } from '@/composables/focus'
 import { useBackNavigation } from '@/composables/useBackNavigation'
+import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useToday } from '@/composables/useToday'
 import { useTransientMessage } from '@/composables/useTransientMessage'
+import { dayStyle } from '@/domain/colors'
 import { formatRelativeDay, formatSet, formatWeight } from '@/domain/format'
 import { normalizeVideoUrl } from '@/domain/gymData'
+import { exerciseProgress, nextExercise } from '@/domain/overview'
 import { setsInOrder, splitHistory } from '@/domain/sessions'
 import { progressSeries, recordStats, roundEstimate } from '@/domain/stats'
 import { useGymStore } from '@/stores/gymStore'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{ exerciseId: string }>()
 
@@ -34,27 +39,35 @@ const stats = computed(() => recordStats(located.value?.exercise.history ?? []))
 const series = computed(() => progressSeries(located.value?.exercise.history ?? []))
 const guideUrl = computed(() => normalizeVideoUrl(located.value?.exercise.videoUrl) || null)
 
-const subtitle = computed(() => {
+const lastTime = computed(() => {
   const last = history.value.earlier[0]
-  const category = located.value?.category.name ?? ''
-  return last ? `${category}, zuletzt ${formatRelativeDay(last.date, today.value)}` : category
+  return last ? `Zuletzt ${formatRelativeDay(last.date, today.value)}` : 'Zum ersten Mal'
 })
 
-/** The next exercise of the category without a set today, once this one is as far as last time. */
-const nextExercise = computed(() => {
-  if (!located.value || todaySets.value.length === 0) return null
-  if (todaySets.value.length < previousSets.value.length) return null
-  const { category, exercise } = located.value
-  const index = category.exercises.findIndex((candidate) => candidate.id === exercise.id)
-  return (
-    category.exercises
-      .slice(index + 1)
-      .find((candidate) => candidate.history[0]?.date !== today.value) ?? null
-  )
-})
+/** The exercises of the day as segments, so it is clear how much is still to come. */
+const segments = computed(() =>
+  (located.value?.category.exercises ?? []).map((exercise) => ({
+    id: exercise.id,
+    current: exercise.id === props.exerciseId,
+    complete: exerciseProgress(exercise, today.value).complete,
+  })),
+)
+const position = computed(() => segments.value.findIndex(({ current }) => current) + 1)
+
+const complete = computed(
+  () => located.value && exerciseProgress(located.value.exercise, today.value).complete,
+)
+const next = computed(() =>
+  located.value
+    ? nextExercise(located.value.category, today.value, located.value.exercise.id)
+    : undefined,
+)
 
 const editingExercise = ref(false)
 const editingSetId = ref<string | null>(null)
+const editedTodaySet = computed(() => todaySets.value.find(({ id }) => id === editingSetId.value))
+
+useDocumentTitle(() => located.value?.exercise.name ?? 'Übung nicht gefunden')
 
 // The set can also disappear through "Rückgängig" or another tab, without its editor closing.
 watch(
@@ -66,130 +79,196 @@ watch(
   { deep: true },
 )
 
+function toggleSettings() {
+  if (editingExercise.value) {
+    closeSettings('')
+    return
+  }
+  editingSetId.value = null
+  editingExercise.value = true
+}
+
 function closeSettings(message: string) {
   editingExercise.value = false
   if (message) showStatus(message)
   void focusById('edit-exercise-btn')
 }
 
-async function keepCurrentSetVisible() {
-  // Long tables run underneath the logger while it is sticky, see the media query below.
-  if (!window.matchMedia?.('(min-height: 35em)').matches) return
-  await nextTick()
-  const row = document.querySelector<HTMLElement>('.current-set')
-  if (typeof row?.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' })
+function closeSetEditor(message: string) {
+  // After a deletion the set itself is gone already, so only its ID is safe to use.
+  const setId = editingSetId.value
+  editingSetId.value = null
+  showStatus(message)
+  void focusById(`set-${setId}`, 'save-set')
 }
 </script>
 
 <template>
-  <template v-if="located">
-    <ScreenHeader :title="located.exercise.name">
-      <button
-        id="edit-exercise-btn"
-        type="button"
-        class="btn btn-quiet -mr-2 shrink-0 px-2"
-        :aria-expanded="editingExercise"
-        @click="editingExercise ? closeSettings('') : (editingExercise = true)"
-      >
-        Bearbeiten
-      </button>
-    </ScreenHeader>
-
-    <div class="lg:mx-auto lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-10 lg:px-4">
-      <section aria-label="Heutiges Training">
-        <div class="screen pt-2 pb-4 lg:px-0">
-          <StorageNotice />
-          <div class="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
-            <p class="min-w-0 break-words text-fg-subtle">{{ subtitle }}</p>
-            <a
-              v-if="guideUrl"
-              :href="guideUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-11 items-center font-semibold text-accent-fg underline underline-offset-4"
-            >
-              Anleitung ansehen<span class="sr-only"> (öffnet einen neuen Tab)</span>
-            </a>
+  <div v-if="located" :style="dayStyle(located.category.color)">
+    <header class="head on-day">
+      <div class="screen max-w-2xl pb-5">
+        <div class="flex min-h-14 items-center gap-3">
+          <BackLink />
+          <div class="flex min-w-0 flex-1 gap-1.5">
+            <span class="sr-only">
+              Übung {{ position }} von {{ segments.length }} in {{ located.category.name }}
+            </span>
+            <span
+              v-for="segment in segments"
+              :key="segment.id"
+              class="h-2 min-w-0 flex-1 rounded-full"
+              :class="[
+                segment.complete ? 'bg-black' : segment.current ? 'bg-black/50' : 'bg-black/20',
+              ]"
+              aria-hidden="true"
+            />
           </div>
-
-          <ExerciseSettings
-            v-if="editingExercise"
-            class="mt-1 mb-4"
-            :category="located.category"
-            :exercise="located.exercise"
-            @close="closeSettings"
-            @deleted="goBack"
-          />
-
-          <SetTable
-            v-if="todaySets.length > 0 || previousSets.length > 0"
-            v-model:editing-id="editingSetId"
-            :exercise-id="exerciseId"
-            :today-sets="todaySets"
-            :previous-sets="previousSets"
-            :record-ids="stats.earnedIds"
-            @status="showStatus"
-          />
-
-          <RouterLink
-            v-if="nextExercise"
-            :to="{ name: 'exercise', params: { exerciseId: nextExercise.id } }"
-            replace
-            class="mt-2 flex min-h-12 items-center justify-between gap-2 rounded-lg font-semibold text-accent-fg hover:bg-surface-hover"
+          <button
+            id="edit-exercise-btn"
+            type="button"
+            class="-mr-3 inline-flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover"
+            aria-label="Bearbeiten"
+            :aria-expanded="editingExercise"
+            @click="toggleSettings"
           >
-            <span class="min-w-0 break-words">Weiter mit {{ nextExercise.name }}</span>
-            <AppIcon name="right" />
-          </RouterLink>
+            <AppIcon name="pencil" class="size-6" />
+          </button>
         </div>
 
-        <SetLogger
-          :class="{ 'logger-sticky': !editingSetId && !editingExercise }"
-          class="lg:rounded-xl"
-          :exercise="located.exercise"
+        <h1
+          id="screen-title"
+          class="title display break-words hyphens-auto"
+          :class="{ 'title-long': located.exercise.name.length > 16 }"
+          tabindex="-1"
+        >
+          {{ located.exercise.name }}
+        </h1>
+        <div class="flex min-h-11 flex-wrap items-center justify-between gap-x-4 font-semibold">
+          <p>{{ lastTime }}</p>
+          <a
+            v-if="guideUrl"
+            :href="guideUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4"
+          >
+            Anleitung<span class="sr-only"> ansehen (öffnet einen neuen Tab)</span>
+          </a>
+        </div>
+
+        <SetTiles
+          v-model:editing-id="editingSetId"
+          class="-mx-5 px-5"
           :today-sets="todaySets"
           :previous-sets="previousSets"
-          @saved="keepCurrentSetVisible"
+          :record-ids="stats.earnedIds"
         />
-      </section>
 
-      <div v-if="located.exercise.history.length > 0" class="screen lg:px-0">
-        <section class="pt-8 lg:pt-4" aria-labelledby="progress-heading">
-          <h2 id="progress-heading" class="font-display text-2xl font-semibold">Fortschritt</h2>
-          <dl class="mt-2 flex flex-wrap gap-x-8 gap-y-2">
-            <div v-if="stats.records.heaviest">
-              <dt class="text-fg-subtle">Schwerster Satz</dt>
-              <dd class="text-lg font-semibold tabular-nums">
+        <template v-if="complete && !editingExercise">
+          <RouterLink
+            v-if="next"
+            :to="{ name: 'exercise', params: { exerciseId: next.id } }"
+            replace
+            class="btn btn-primary mt-3 min-h-14 w-full text-lg"
+          >
+            <span class="line-clamp-2 min-w-0">Weiter mit {{ next.name }}</span>
+            <AppIcon name="right" class="[stroke-width:2.5]" />
+          </RouterLink>
+          <button
+            v-else
+            type="button"
+            class="btn btn-primary mt-3 min-h-14 w-full text-lg"
+            @click="goBack"
+          >
+            {{ located.category.name }} geschafft
+            <AppIcon name="check" class="[stroke-width:3]" />
+          </button>
+        </template>
+      </div>
+    </header>
+
+    <div class="screen max-w-2xl">
+      <StorageNotice />
+      <ExerciseSettings
+        v-if="editingExercise"
+        class="mt-5"
+        :category="located.category"
+        :exercise="located.exercise"
+        @close="closeSettings"
+        @deleted="goBack"
+      />
+      <SetEditor
+        v-if="editedTodaySet"
+        :key="editedTodaySet.id"
+        class="pt-5"
+        :exercise-id="exerciseId"
+        :set="editedTodaySet"
+        :label="`Satz ${todaySets.indexOf(editedTodaySet) + 1} von heute`"
+        @close="closeSetEditor"
+        @deleted="closeSetEditor"
+      />
+      <SetLogger
+        v-show="!editedTodaySet && !editingExercise"
+        :exercise="located.exercise"
+        :today-sets="todaySets"
+        :previous-sets="previousSets"
+      />
+
+      <template v-if="located.exercise.history.length > 0">
+        <section class="pt-10" aria-labelledby="progress-heading">
+          <h2 id="progress-heading" class="display text-2xl">Fortschritt</h2>
+          <dl class="mt-4 flex flex-wrap gap-2">
+            <div
+              v-if="stats.records.heaviest"
+              class="panel flex flex-1 flex-col-reverse justify-end px-5 py-4"
+            >
+              <dt class="text-sm leading-tight font-semibold text-fg-subtle">Schwerster Satz</dt>
+              <dd class="text-2xl font-extrabold whitespace-nowrap">
                 {{ formatSet(stats.records.heaviest) }}
               </dd>
             </div>
-            <div v-if="stats.records.bestEstimate">
-              <dt class="text-fg-subtle">Geschätztes Maximum</dt>
-              <dd class="text-lg font-semibold tabular-nums">
+            <div
+              v-if="stats.records.bestEstimate"
+              class="panel flex flex-1 flex-col-reverse justify-end px-5 py-4"
+            >
+              <dt class="text-sm leading-tight font-semibold text-fg-subtle">
+                Geschätztes Maximum
+              </dt>
+              <dd class="text-2xl font-extrabold whitespace-nowrap">
                 {{ formatWeight(roundEstimate(stats.records.bestEstimate.estimate)) }} kg
               </dd>
             </div>
-            <div v-if="stats.records.mostBodyweightReps">
-              <dt class="text-fg-subtle">Meiste Wiederholungen ohne Zusatzgewicht</dt>
-              <dd class="text-lg font-semibold tabular-nums">
+            <div
+              v-if="stats.records.mostBodyweightReps"
+              class="panel flex flex-1 flex-col-reverse justify-end px-5 py-4"
+            >
+              <dt class="text-sm leading-tight font-semibold text-fg-subtle">
+                Meiste Wiederholungen ohne Zusatzgewicht
+              </dt>
+              <dd class="text-2xl font-extrabold">
                 {{ stats.records.mostBodyweightReps.reps }}
               </dd>
             </div>
           </dl>
           <ProgressChart
             v-if="series.points.length >= 2"
-            class="mt-4"
+            class="mt-6"
             chart-id="progress"
             :exercise-name="located.exercise.name"
             :metric="series.metric"
             :points="series.points"
           />
-          <p v-else class="mt-3 text-fg-subtle">
+          <p v-else class="mt-4 text-fg-subtle">
             Ab dem zweiten Trainingstag siehst du hier deinen Verlauf als Kurve.
           </p>
         </section>
 
-        <section v-if="history.earlier.length > 0" class="pt-8" aria-labelledby="history-heading">
-          <h2 id="history-heading" class="mb-2 font-display text-2xl font-semibold" tabindex="-1">
+        <section
+          v-if="history.earlier.length > 0"
+          class="pt-8 pb-[calc(env(safe-area-inset-bottom)+2rem)]"
+          aria-labelledby="history-heading"
+        >
+          <h2 id="history-heading" class="display mb-3 text-2xl" tabindex="-1">
             Frühere Trainings
           </h2>
           <SessionHistory
@@ -201,28 +280,43 @@ async function keepCurrentSetVisible() {
             @status="showStatus"
           />
         </section>
-      </div>
+      </template>
     </div>
     <p class="sr-only" aria-live="polite">{{ status }}</p>
-  </template>
+  </div>
 
-  <template v-else>
+  <div v-else>
     <ScreenHeader title="Übung nicht gefunden" />
-    <div class="screen pt-4">
+    <div class="screen max-w-2xl pt-2">
       <StorageNotice />
       <p>Diese Übung gibt es auf diesem Gerät nicht. Vielleicht wurde sie gelöscht.</p>
-      <button type="button" class="btn btn-primary mt-4" @click="goBack">Zum Trainingsplan</button>
+      <button type="button" class="btn btn-primary mt-5" @click="goBack">Zum Trainingsplan</button>
     </div>
-  </template>
+  </div>
 </template>
 
 <style scoped>
-/* The logger stays in thumb reach while a long table scrolls behind it, if there is room. */
-@media (min-height: 35em) {
-  .logger-sticky {
-    position: sticky;
-    bottom: var(--timer-height);
-    z-index: 20;
+.head {
+  border-radius: 0 0 1.875rem 1.875rem;
+  padding-top: env(safe-area-inset-top);
+  view-transition-name: day;
+}
+
+.title {
+  font-size: 2.125rem;
+}
+
+.title-long {
+  font-size: 1.75rem;
+}
+
+@media (max-height: 46rem) {
+  .title {
+    font-size: 1.75rem;
+  }
+
+  .title-long {
+    font-size: 1.5rem;
   }
 }
 </style>

@@ -57,33 +57,37 @@ describe('settings store', () => {
 })
 
 describe('UI state store', () => {
-  it('remembers collapsed categories across reloads', () => {
+  const UNTIL = new Date('2026-07-20T10:00:00.000Z')
+
+  it('remembers a snoozed reminder across reloads, but not the open category', () => {
     const store = useUiStore()
-    store.toggleCategory('push')
+    store.openCategoryId = 'push'
+    store.snoozeReminder(UNTIL)
 
     setActivePinia(createPinia())
     const reloaded = useUiStore()
-    expect(reloaded.isCategoryCollapsed('push')).toBe(true)
-    expect(reloaded.isCategoryCollapsed('pull')).toBe(false)
+    expect(reloaded.state.reminderSnoozedUntil).toBe(UNTIL.toISOString())
+    expect(reloaded.openCategoryId).toBeUndefined()
   })
 
   it('follows changes made in another tab', () => {
     const store = useUiStore()
-    localStorage.setItem(UI_STATE_KEY, JSON.stringify({ collapsedCategories: ['pull'] }))
-    window.dispatchEvent(new window.StorageEvent('storage', { key: UI_STATE_KEY }))
-    expect(store.isCategoryCollapsed('pull')).toBe(true)
-  })
-
-  it('forgets deleted categories and what older versions stored', () => {
     localStorage.setItem(
       UI_STATE_KEY,
-      JSON.stringify({ collapsedCategories: ['push', 'gone'], exerciseOpen: { bench: true } }),
+      JSON.stringify({ reminderSnoozedUntil: UNTIL.toISOString() }),
     )
-    useUiStore().prune(new Set(['push']))
+    window.dispatchEvent(new window.StorageEvent('storage', { key: UI_STATE_KEY }))
+    expect(store.state.reminderSnoozedUntil).toBe(UNTIL.toISOString())
+  })
 
+  it('drops what older versions stored', () => {
+    localStorage.setItem(
+      UI_STATE_KEY,
+      JSON.stringify({ collapsedCategories: ['push'], exerciseOpen: { bench: true } }),
+    )
+    useUiStore().snoozeReminder(UNTIL)
     expect(JSON.parse(localStorage.getItem(UI_STATE_KEY) ?? '{}')).toEqual({
-      collapsedCategories: ['push'],
-      reminderSnoozedUntil: null,
+      reminderSnoozedUntil: UNTIL.toISOString(),
     })
   })
 })

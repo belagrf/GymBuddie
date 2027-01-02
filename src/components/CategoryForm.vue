@@ -44,6 +44,7 @@ function submit() {
       :aria-describedby="error ? `${formId}-error` : undefined"
     />
     <p v-if="error" :id="`${formId}-error`" class="field-error" role="alert">{{ error }}</p>
+    <slot />
     <div class="mt-3 flex flex-wrap gap-2">
       <button type="submit" class="btn btn-primary">{{ submitLabel }}</button>
       <button v-if="cancelable" type="button" class="btn btn-secondary" @click="emit('cancel')">

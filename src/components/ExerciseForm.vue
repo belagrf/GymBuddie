@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { focusById } from '@/composables/focus'
+import { BAR_WEIGHTS, barFor } from '@/domain/barbell'
 import { formatDuration } from '@/domain/format'
 import { MAX_NAME_LENGTH, normalizeVideoUrl, type Category, type Exercise } from '@/domain/gymData'
 import { REST_DURATIONS, useSettingsStore } from '@/stores/settingsStore'
@@ -10,6 +11,8 @@ export interface ExerciseFormValues {
   videoUrl: string
   /** `null` uses the general rest duration. */
   restSeconds: number | null
+  /** Weight of the barbell, 0 for none. Only set for an existing exercise. */
+  barKg?: number
   categoryId: string
 }
 
@@ -43,6 +46,7 @@ const values = reactive<ExerciseFormValues>({
   name: props.exercise?.name ?? '',
   videoUrl: props.exercise?.videoUrl ?? '',
   restSeconds: props.exercise?.restSeconds ?? null,
+  ...(props.exercise ? { barKg: barFor(props.exercise) } : {}),
   categoryId: props.categoryId,
 })
 const errors = reactive({ name: '', videoUrl: '' })
@@ -77,7 +81,7 @@ function submit(finished: boolean) {
 
 <template>
   <form
-    class="rounded-lg bg-surface p-4"
+    class="panel"
     novalidate
     :aria-labelledby="`${formId}-title`"
     @submit.prevent="submit(false)"
@@ -87,11 +91,11 @@ function submit(finished: boolean) {
     <component
       :is="exercise ? 'h2' : 'h3'"
       :id="`${formId}-title`"
-      class="font-display text-2xl leading-7 font-semibold break-words"
+      class="display text-2xl break-words hyphens-auto"
     >
       {{ title }}
     </component>
-    <div class="mt-3 space-y-4">
+    <div class="mt-4 space-y-4">
       <div>
         <label :for="nameId" class="field-label">Name der Übung</label>
         <input
@@ -137,6 +141,23 @@ function submit(finished: boolean) {
             </option>
           </select>
         </div>
+        <div>
+          <label :for="`${formId}-bar`" class="field-label">Langhantel</label>
+          <select
+            :id="`${formId}-bar`"
+            v-model="values.barKg"
+            class="field"
+            :aria-describedby="`${formId}-bar-hint`"
+          >
+            <option :value="0">Keine</option>
+            <option v-for="weight in BAR_WEIGHTS" :key="weight" :value="weight">
+              Stange mit {{ weight }} kg
+            </option>
+          </select>
+          <p :id="`${formId}-bar-hint`" class="mt-1.5 text-fg-subtle">
+            Zeigt dir, welche Scheiben auf die Stange kommen.
+          </p>
+        </div>
         <div v-if="categories && categories.length > 1">
           <label :for="`${formId}-category`" class="field-label">Kategorie</label>
           <select :id="`${formId}-category`" v-model="values.categoryId" class="field">
@@ -148,7 +169,7 @@ function submit(finished: boolean) {
       </template>
     </div>
     <p v-if="error" class="field-error mt-3" role="alert">{{ error }}</p>
-    <div class="mt-4 flex flex-wrap gap-2">
+    <div class="mt-5 flex flex-wrap gap-2">
       <button type="submit" class="btn btn-primary">{{ submitLabel }}</button>
       <button type="button" class="btn btn-secondary" @click="close">
         {{ cancelLabel }}

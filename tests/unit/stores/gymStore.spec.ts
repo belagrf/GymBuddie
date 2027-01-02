@@ -319,13 +319,16 @@ describe('gym store', () => {
       seedStorage()
       const store = useGymStore()
 
-      expect(store.renameCategory('category-1', '  Push Day ').ok).toBe(true)
-      expect(store.renameCategory('category-1', ' ').ok).toBe(false)
+      expect(store.updateCategory('category-1', { name: '  Push Day ', color: 'pink' }).ok).toBe(
+        true,
+      )
+      expect(store.updateCategory('category-1', { name: ' ' }).ok).toBe(false)
       expect(
         store.updateExercise('exercise-1', { name: 'Bankdrücken eng', videoUrl: 'youtu.be/x' }).ok,
       ).toBe(true)
       expect(storedCategories()[0]).toMatchObject({
         name: 'Push Day',
+        color: 'pink',
         exercises: [{ name: 'Bankdrücken eng', videoUrl: 'https://youtu.be/x' }],
       })
 
@@ -392,7 +395,7 @@ describe('gym store', () => {
       const results = [
         store.logSet('exercise-1', { weight: 70, reps: 5 }),
         store.addCategory('Pull'),
-        store.renameCategory('category-1', 'Push Day'),
+        store.updateCategory('category-1', { name: 'Push Day' }),
         store.addExercise('category-1', 'Dips'),
         store.updateExercise('exercise-1', { name: 'Schrägbank' }),
         store.updateSet('exercise-1', 'set-1', { weight: 100 }),

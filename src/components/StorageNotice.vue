@@ -48,13 +48,9 @@ function reloadApp() {
 </script>
 
 <template>
-  <div class="my-3 space-y-3 empty:hidden">
-    <div
-      v-if="gymStore.writeBlock"
-      class="rounded-lg border border-danger-line bg-danger-tint p-4 text-fg"
-      role="alert"
-    >
-      <p class="font-semibold">Änderungen werden derzeit nicht gespeichert.</p>
+  <div class="my-4 space-y-3 empty:hidden">
+    <div v-if="gymStore.writeBlock" class="confirm-danger" role="alert">
+      <p class="text-lg font-bold">Änderungen werden derzeit nicht gespeichert.</p>
       <p class="mt-1">{{ writeBlockMessage(gymStore.writeBlock) }}</p>
 
       <div
@@ -103,7 +99,7 @@ function reloadApp() {
 
     <div
       v-if="gymStore.persistenceError && !gymStore.writeBlock"
-      class="flex flex-col gap-2 rounded-lg border border-warn-line bg-warn-tint p-4 text-fg sm:flex-row sm:items-center sm:justify-between"
+      class="notice-warn flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
       role="alert"
     >
       <p>{{ gymStore.persistenceError }}</p>

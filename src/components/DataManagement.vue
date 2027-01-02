@@ -260,11 +260,9 @@ function copyDomId(copy: RecoveryCopy) {
 
 <template>
   <section aria-labelledby="data-heading">
-    <h2 id="data-heading" class="font-display text-2xl font-semibold" tabindex="-1">
-      Daten sichern
-    </h2>
-    <p class="text-fg-subtle">{{ storageText }}</p>
-    <p class="mt-1 font-semibold">{{ lastExportText }}</p>
+    <h2 id="data-heading" class="display text-2xl" tabindex="-1">Daten sichern</h2>
+    <p class="mt-1 text-fg-subtle">{{ storageText }}</p>
+    <p class="mt-2 font-bold">{{ lastExportText }}</p>
 
     <div class="mt-4 flex flex-wrap gap-2">
       <button v-if="canShareFiles" type="button" class="btn btn-primary" @click="handleShare">
@@ -280,7 +278,7 @@ function copyDomId(copy: RecoveryCopy) {
       </button>
 
       <label
-        class="btn btn-secondary relative cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus"
+        class="btn btn-secondary relative cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus"
       >
         Backup importieren
         <input
@@ -296,24 +294,22 @@ function copyDomId(copy: RecoveryCopy) {
 
     <div
       v-if="pendingImport"
-      class="mt-4 rounded-lg border border-warn-line bg-warn-tint p-4 text-fg"
+      class="notice-warn mt-4"
       role="group"
       aria-labelledby="import-review-heading"
     >
-      <h3 id="import-review-heading" class="font-semibold break-words" tabindex="-1">
+      <h3 id="import-review-heading" class="text-lg font-bold break-words" tabindex="-1">
         „{{ pendingImport.name }}“
         {{ pendingImport.source.kind === 'file' ? 'importieren' : 'wiederherstellen' }}?
       </h3>
       <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
-        <dt class="font-semibold">
-          {{ pendingImport.source.kind === 'file' ? 'Backup' : 'Kopie' }}:
-        </dt>
+        <dt class="font-bold">{{ pendingImport.source.kind === 'file' ? 'Backup' : 'Kopie' }}:</dt>
         <dd>{{ describeSummary(pendingImport.summary) }}</dd>
         <template v-if="pendingImport.savedAt">
-          <dt class="font-semibold">Stand:</dt>
+          <dt class="font-bold">Stand:</dt>
           <dd>{{ formatDateTime(pendingImport.savedAt) }}</dd>
         </template>
-        <dt class="font-semibold">Aktuell:</dt>
+        <dt class="font-bold">Aktuell:</dt>
         <dd>{{ describeSummary(currentSummary) }}</dd>
       </dl>
       <p v-if="pendingImport.skipped > 0" class="mt-2">
@@ -335,22 +331,20 @@ function copyDomId(copy: RecoveryCopy) {
       </div>
     </div>
 
-    <p v-if="dataError" class="mt-3 text-danger-fg" role="alert">{{ dataError }}</p>
+    <p v-if="dataError" class="mt-3 font-semibold text-danger-fg" role="alert">{{ dataError }}</p>
     <!-- Always rendered (never display:none) so screen readers announce new messages. -->
-    <p class="text-success-fg [&:not(:empty)]:mt-3" aria-live="polite">{{ dataStatus }}</p>
+    <p class="font-semibold text-success-fg [&:not(:empty)]:mt-3" aria-live="polite">
+      {{ dataStatus }}
+    </p>
 
     <div v-if="gymStore.recoveryCopies.length > 0" class="mt-8">
-      <h3 class="text-lg font-semibold">Automatische Kopien auf diesem Gerät</h3>
+      <h3 class="text-lg font-bold">Automatische Kopien auf diesem Gerät</h3>
       <p class="text-fg-subtle">
         GymBuddie legt diese Kopien automatisch an, bevor Daten ersetzt oder bereinigt werden.
       </p>
-      <ul class="mt-3 border-t border-line">
-        <li
-          v-for="copy in gymStore.recoveryCopies"
-          :key="copy.key"
-          class="border-b border-line py-3"
-        >
-          <p class="font-semibold break-words">{{ copy.label }}</p>
+      <ul class="mt-4 space-y-2">
+        <li v-for="copy in gymStore.recoveryCopies" :key="copy.key" class="panel">
+          <p class="font-bold break-words">{{ copy.label }}</p>
           <p class="text-fg-subtle">
             {{ describeCopy(copy) }}
           </p>
@@ -398,7 +392,7 @@ function copyDomId(copy: RecoveryCopy) {
             <button
               :id="`delete-copy-btn-${copyDomId(copy)}`"
               type="button"
-              class="btn text-danger-fg hover:bg-danger-tint"
+              class="btn btn-quiet-danger"
               :aria-label="`${copy.label} löschen`"
               @click="askToDeleteCopy(copy)"
             >

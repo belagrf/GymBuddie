@@ -92,12 +92,8 @@ function later() {
 
 <template>
   <div>
-    <section
-      v-if="visible"
-      class="my-3 max-w-2xl rounded-lg border border-accent-line bg-accent-tint p-4"
-      aria-labelledby="backup-reminder-heading"
-    >
-      <h2 id="backup-reminder-heading" class="font-semibold">
+    <section v-if="visible" class="panel my-4" aria-labelledby="backup-reminder-heading">
+      <h2 id="backup-reminder-heading" class="text-lg font-bold">
         {{
           baselineTime === null
             ? 'Du hast noch kein Backup erstellt.'

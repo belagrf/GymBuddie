@@ -1,22 +1,33 @@
 @import 'tailwindcss';
-@import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-600.css';
+
+/* One variable font for everything: the wide, heavy cut speaks (names, numbers), the normal one
+   explains. Only the Latin subset, which covers German. */
+@font-face {
+  font-family: 'Mona Sans';
+  font-style: normal;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url('@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2')
+    format('woff2-variations');
+}
 
 /*
  * Design system
  *
- * What you read (plan, sets, history) lies flat on a light page. What you operate between sets
- * (the set logger and the rest timer) sits on dark rubber, class `on-rubber`, in both themes.
- * Colors follow weight plates: blue acts, yellow is a record, green is done, red deletes.
- * Numbers are the content, so they get the condensed display face and the largest sizes.
+ * A training day is a color. It fills the day on the home screen, becomes the head of each of its
+ * exercises, and colors the save button, rest timer and chart on the way. Everything around it is
+ * plain black and white, so the color always means "this is what you are training".
+ *
+ * `on-day` is an area in that color, in both themes with black text. The color itself comes from
+ * --day, set with dayStyle() in src/domain/colors.ts.
  *
  * Components use the semantic tokens below (bg-surface, text-fg, …), never raw palette colors.
  */
 @theme inline {
-  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
 
+  --color-day: var(--day);
   --color-page: var(--gb-page);
   --color-surface: var(--gb-surface);
   --color-surface-hover: var(--gb-surface-hover);
@@ -25,85 +36,87 @@
   --color-fg-subtle: var(--gb-fg-subtle);
   --color-line: var(--gb-line);
   --color-line-strong: var(--gb-line-strong);
+  --color-field: var(--gb-field);
   --color-accent: var(--gb-accent);
   --color-accent-hover: var(--gb-accent-hover);
-  --color-accent-fg: var(--gb-accent-fg);
-  --color-accent-tint: var(--gb-accent-tint);
-  --color-accent-line: var(--gb-accent-line);
+  --color-on-accent: var(--gb-on-accent);
   --color-danger: var(--gb-danger);
   --color-danger-hover: var(--gb-danger-hover);
   --color-danger-fg: var(--gb-danger-fg);
   --color-danger-tint: var(--gb-danger-tint);
-  --color-danger-line: var(--gb-danger-line);
   --color-warn-tint: var(--gb-warn-tint);
-  --color-warn-line: var(--gb-warn-line);
   --color-success-fg: var(--gb-success-fg);
-  --color-record: var(--gb-record);
-  --color-on-record: var(--gb-on-record);
-  --color-record-fg: var(--gb-record-fg);
   --color-focus: var(--gb-focus);
 }
 
 :root {
   color-scheme: light;
-  --gb-page: #eceff1;
-  --gb-surface: #ffffff;
-  --gb-surface-hover: #dfe4e8;
-  --gb-fg: #1b2025;
-  --gb-fg-muted: #3f474f;
-  --gb-fg-subtle: #56606a;
-  --gb-line: #cbd2d8;
-  --gb-line-strong: #75808a; /* 3:1 on page and surface, for control borders */
-  --gb-accent: #1550c8;
-  --gb-accent-hover: #0f3f9f;
-  --gb-accent-fg: #1550c8;
-  --gb-accent-tint: #e1eafb;
-  --gb-accent-line: #a9c1f1;
-  --gb-danger: #c11f2b;
-  --gb-danger-hover: #9c1721;
-  --gb-danger-fg: #a81a25;
-  --gb-danger-tint: #fdecec;
-  --gb-danger-line: #ecaeb2;
-  --gb-warn-tint: #fff4cc;
-  --gb-warn-line: #d9b929;
-  --gb-success-fg: #12683a;
-  --gb-record: #f5c518;
-  --gb-on-record: #1b2025;
-  --gb-record-fg: #6b5000;
-  --gb-focus: #1550c8;
+  --day: #ffc928;
+  --gb-page: #ffffff;
+  --gb-surface: #f1f1f4;
+  --gb-surface-hover: #e3e3e9;
+  --gb-fg: #000000;
+  --gb-fg-muted: #3d3d45;
+  --gb-fg-subtle: #5b5b65;
+  --gb-line: #dedee4;
+  --gb-line-strong: #83838f; /* 3:1 on page and surface, for control borders */
+  --gb-field: #ffffff;
+  --gb-accent: #000000;
+  --gb-accent-hover: #33333a;
+  --gb-on-accent: #ffffff;
+  --gb-danger: #d0182f;
+  --gb-danger-hover: #a90f23;
+  --gb-danger-fg: #b31027;
+  --gb-danger-tint: #ffe9eb;
+  --gb-warn-tint: #fff1c2;
+  --gb-success-fg: #0b6b3a;
+  --gb-focus: #000000;
 
   /* Height of the rest timer while it is visible, set by RestTimerBar. */
   --timer-height: 0px;
 }
 
-:root.dark,
-.on-rubber {
+:root.dark {
   color-scheme: dark;
-  --gb-page: #12161a;
-  --gb-surface: #1e242a;
-  --gb-surface-hover: #323b44;
-  --gb-fg: #f3f5f6;
-  --gb-fg-muted: #d2d8dd;
-  --gb-fg-subtle: #a3aeb8;
-  --gb-line: #38424b;
-  --gb-line-strong: #7f8b96;
-  --gb-accent: #2b66e3;
-  --gb-accent-hover: #1f55cb;
-  --gb-accent-fg: #9dbeff;
-  --gb-accent-tint: #1d2c4a;
-  --gb-accent-line: #3f62a8;
-  --gb-danger: #c11f2b;
-  --gb-danger-hover: #a01923;
-  --gb-danger-fg: #ffa3a3;
-  --gb-danger-tint: #3a1a1d;
-  --gb-danger-line: #7a3036;
-  --gb-warn-tint: #372c05;
-  --gb-warn-line: #7d6610;
-  --gb-success-fg: #6bd79a;
-  --gb-record: #f5c518;
-  --gb-on-record: #1b2025;
-  --gb-record-fg: #f5c518;
-  --gb-focus: #9dbeff;
+  --gb-page: #000000;
+  --gb-surface: #1c1c21;
+  --gb-surface-hover: #2e2e35;
+  --gb-fg: #ffffff;
+  --gb-fg-muted: #d3d3da;
+  --gb-fg-subtle: #a9a9b4;
+  --gb-line: #2e2e35;
+  --gb-line-strong: #7c7c88;
+  --gb-field: #000000;
+  --gb-accent: #ffffff;
+  --gb-accent-hover: #d3d3da;
+  --gb-on-accent: #000000;
+  --gb-danger: #d0182f;
+  --gb-danger-hover: #a90f23;
+  --gb-danger-fg: #ff9aa5;
+  --gb-danger-tint: #3b1218;
+  --gb-warn-tint: #3a2e08;
+  --gb-success-fg: #6fe0a4;
+  --gb-focus: #ffffff;
+}
+
+.on-day {
+  color-scheme: light;
+  --gb-page: var(--day);
+  --gb-surface: #ffffff;
+  --gb-surface-hover: rgb(0 0 0 / 0.1);
+  --gb-fg: #000000;
+  --gb-fg-muted: rgb(0 0 0 / 0.8);
+  --gb-fg-subtle: rgb(0 0 0 / 0.74);
+  --gb-line: rgb(0 0 0 / 0.16);
+  --gb-line-strong: rgb(0 0 0 / 0.6);
+  --gb-field: #ffffff;
+  --gb-accent: #000000;
+  --gb-accent-hover: #33333a;
+  --gb-on-accent: #ffffff;
+  --gb-danger-fg: #8a0013;
+  --gb-danger-tint: #ffe9eb;
+  --gb-success-fg: #000000;
+  --gb-focus: #000000;
 }
 
 @layer base {
@@ -123,14 +136,16 @@
 
   button,
   a,
+  label,
   input,
   select {
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* One focus style everywhere; `on-rubber` switches its color. */
+  /* One focus style everywhere; areas in a day's color switch its color. */
   :focus-visible {
-    outline: 2px solid var(--gb-focus);
+    outline: 3px solid var(--gb-focus);
     outline-offset: 2px;
   }
 
@@ -146,30 +161,47 @@
 }
 
 @layer components {
-  .on-rubber {
-    background: var(--gb-surface);
+  .on-day {
+    background: var(--day);
     color: var(--gb-fg);
+  }
+
+  /* The wide, heavy cut for names and numbers. */
+  .display {
+    font-stretch: 118%;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
   }
 
   .screen {
     margin-inline: auto;
     width: 100%;
     max-width: 64rem;
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
   }
 
   .btn {
     /* The transparent border becomes visible in forced colors, where backgrounds disappear. */
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-center font-semibold;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-transparent px-5 py-2 text-center leading-tight font-bold transition-[background-color,scale] duration-150 active:scale-[0.97];
   }
 
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-hover;
+    @apply bg-accent text-on-accent hover:bg-accent-hover;
+  }
+
+  .btn-day {
+    @apply bg-day text-black hover:brightness-95;
   }
 
   .btn-secondary {
-    @apply border-line-strong bg-surface text-fg hover:bg-surface-hover;
+    @apply bg-surface text-fg hover:bg-surface-hover;
+  }
+
+  /* On a surface, a secondary button needs the page color to stand out. */
+  .panel .btn-secondary {
+    @apply bg-page hover:bg-surface-hover;
   }
 
   .btn-danger {
@@ -177,29 +209,73 @@
   }
 
   .btn-quiet {
-    @apply text-accent-fg hover:bg-surface-hover;
+    @apply text-fg hover:bg-surface-hover;
+  }
+
+  .btn-quiet-danger {
+    @apply text-danger-fg hover:bg-danger-tint;
+  }
+
+  .panel {
+    @apply rounded-3xl bg-surface p-5 text-fg;
+  }
+
+  .on-day .panel {
+    --gb-page: #f1f1f4;
+    --gb-surface-hover: #e3e3e9;
   }
 
   .field {
-    @apply block min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-base text-fg aria-invalid:border-danger-fg;
+    @apply block min-h-12 w-full min-w-0 rounded-2xl border-2 border-line-strong bg-field px-4 text-base text-fg aria-invalid:border-danger-fg;
   }
 
   .field-label {
-    @apply mb-1 block font-semibold text-fg;
+    @apply mb-1.5 block font-bold text-fg;
   }
 
   .field-error {
-    @apply mt-1 text-danger-fg;
-  }
-
-  .record-strip {
-    @apply -mx-2 rounded-lg bg-record px-3 text-on-record;
-    --gb-focus: var(--gb-on-record);
+    @apply mt-1.5 font-semibold text-danger-fg;
   }
 
   .confirm-danger {
-    @apply rounded-lg border border-danger-line bg-danger-tint p-3 text-fg;
+    @apply rounded-3xl bg-danger-tint p-5 text-fg;
   }
+
+  .notice-warn {
+    @apply rounded-3xl bg-warn-tint p-5 text-fg;
+  }
+
+  .notice-warn .btn-secondary,
+  .confirm-danger .btn-secondary {
+    @apply bg-page;
+  }
+
+  /* A choice from a short list, as large touch targets instead of tiny radio buttons. */
+  .choice {
+    @apply flex min-h-12 cursor-pointer items-center rounded-full border-2 border-transparent bg-surface px-5 font-semibold hover:bg-surface-hover has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus forced-colors:has-[:checked]:border-[Highlight];
+  }
+
+  .switch {
+    @apply relative h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-line-strong bg-transparent transition-colors duration-150 before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-line-strong before:transition-[translate,background-color] before:duration-150 before:content-[''] checked:border-accent checked:bg-accent checked:before:translate-x-5 checked:before:bg-on-accent forced-colors:appearance-auto forced-colors:before:hidden;
+  }
+}
+
+/* The day's color grows from the home screen into the head of the exercise and back. */
+::view-transition-group(day) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+::view-transition-old(day),
+::view-transition-new(day) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
 @media (prefers-reduced-motion: reduce) {

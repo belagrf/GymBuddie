@@ -1,6 +1,7 @@
 import { START_LOCATION, createRouter, createWebHashHistory } from 'vue-router'
 
 import { focusScreen } from '@/composables/focus'
+import { animateScreens } from '@/router/transition'
 import ExerciseView from '@/views/ExerciseView.vue'
 import HomeView from '@/views/HomeView.vue'
 import PlanView from '@/views/PlanView.vue'
@@ -19,6 +20,8 @@ const router = createRouter({
   ],
   scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
 })
+
+animateScreens(router)
 
 router.afterEach((to, from) => {
   if (from === START_LOCATION) return

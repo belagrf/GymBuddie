@@ -1,3 +1,6 @@
+import { isValidBar } from './barbell'
+import { isCategoryColor, type CategoryColor } from './colors'
+
 export const GYM_DATA_VERSION = 2 as const
 
 export const MAX_NAME_LENGTH = 120
@@ -35,12 +38,15 @@ export interface Exercise {
   videoUrl?: string
   /** Rest between sets of this exercise; without it the general setting applies. */
   restSeconds?: number
+  /** Weight of the barbell, 0 for none; without it the name decides, see barFor(). */
+  barKg?: number
   history: WorkoutSession[]
 }
 
 export interface Category {
   id: string
   name: string
+  color?: CategoryColor
   exercises: Exercise[]
 }
 
@@ -422,7 +428,7 @@ function sanitizeExercise(value: unknown, context: SanitizeContext): Exercise | 
     context.needsRewrite = true
   }
 
-  const { restSeconds } = value
+  const { restSeconds, barKg } = value
   if (restSeconds !== undefined && !isValidRestSeconds(restSeconds)) {
     recordIssue(context, `Eine ungültige Pausendauer bei „${name}“ wurde entfernt.`)
   }
@@ -432,6 +438,8 @@ function sanitizeExercise(value: unknown, context: SanitizeContext): Exercise | 
     name,
     ...(videoUrl ? { videoUrl } : {}),
     ...(isValidRestSeconds(restSeconds) ? { restSeconds } : {}),
+    // An unknown bar or color only changes how things look, so it is not worth a message.
+    ...(isValidBar(barKg) ? { barKg } : {}),
     history: sanitizeHistory(value.history, context),
   }
 }
@@ -470,6 +478,7 @@ function sanitizeCategory(value: unknown, context: SanitizeContext): Category | 
   return {
     id: uniqueId(value.id, context.categoryIds, context),
     name,
+    ...(isCategoryColor(value.color) ? { color: value.color } : {}),
     exercises,
   }
 }

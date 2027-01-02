@@ -9,8 +9,10 @@ import { parseRepsInput, parseWeightInput } from '@/domain/setInput'
 const WEIGHT_MESSAGE = `Gib ein Gewicht von 0 bis ${MAX_WEIGHT_KG.toLocaleString('de-DE')} kg ein, z.\u00a0B. 42,5.`
 const REPS_MESSAGE = `Gib ganze Wiederholungen von 1 bis ${MAX_REPS.toLocaleString('de-DE')} ein.`
 
-/** The typed weight and repetitions of a set, with one message per field. */
-export function useSetForm(ids: { weight: string; reps: string }) {
+export type SetField = 'weight' | 'reps'
+
+/** The weight and repetitions of a set while they are being entered, with one message per field. */
+export function useSetForm(ids: Record<SetField, string>) {
   const values = reactive({ weight: '', reps: '' })
   const errors = reactive({ weight: '', reps: '', form: '' })
 
@@ -21,6 +23,18 @@ export function useSetForm(ids: { weight: string; reps: string }) {
     // errors.form has to stay until the next attempt.
     errors.weight = ''
     errors.reps = ''
+  }
+
+  /** Raises or lowers a field by a step; anything unreadable counts as zero. */
+  function step(field: SetField, by: number) {
+    if (field === 'weight') {
+      const next = Math.round(((parseWeightInput(values.weight) ?? 0) + by) * 1_000) / 1_000
+      values.weight = formatWeightInput(Math.min(MAX_WEIGHT_KG, Math.max(0, next)))
+    } else {
+      const next = (parseRepsInput(values.reps) ?? 0) + by
+      values.reps = String(Math.min(MAX_REPS, Math.max(1, next)))
+    }
+    errors[field] = ''
   }
 
   /** The valid set, or null after pointing out what is wrong and focusing the first such field. */
@@ -36,5 +50,7 @@ export function useSetForm(ids: { weight: string; reps: string }) {
     return null
   }
 
-  return { values, errors, fill, validate }
+  return { ids, values, errors, fill, step, validate }
 }
+
+export type SetForm = ReturnType<typeof useSetForm>

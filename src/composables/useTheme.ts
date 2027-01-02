@@ -4,8 +4,11 @@ import { useSettingsStore } from '@/stores/settingsStore'
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
-/** Applies the theme preference (System/Hell/Dunkel) to <html> and follows system changes. */
-export function useTheme() {
+/**
+ * Applies the theme preference (System/Hell/Dunkel) to <html> and follows system changes.
+ * `headColor` is the color at the top of the screen when it is not the page color.
+ */
+export function useTheme(headColor: () => string | null = () => null) {
   const settingsStore = useSettingsStore()
   let media: MediaQueryList | null = null
 
@@ -14,10 +17,10 @@ export function useTheme() {
     const systemDark = media?.matches ?? false
     const dark = preference === 'dark' || (preference === 'system' && systemDark)
     document.documentElement.classList.toggle('dark', dark)
-    // Match the browser and status bar to the page.
+    // The browser and status bar continue the top of the screen.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? '#12161a' : '#eceff1')
+      ?.setAttribute('content', headColor() ?? (dark ? '#000000' : '#ffffff'))
   }
 
   onMounted(() => {
@@ -28,5 +31,5 @@ export function useTheme() {
 
   onBeforeUnmount(() => media?.removeEventListener('change', apply))
 
-  watch(() => settingsStore.settings.theme, apply)
+  watch([() => settingsStore.settings.theme, headColor], apply)
 }

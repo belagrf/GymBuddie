@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue'
+import BarbellPlates from '@/components/BarbellPlates.vue'
+import SetFields from '@/components/SetFields.vue'
 import { focusById } from '@/composables/focus'
 import { useSetForm } from '@/composables/useSetForm'
-import { useTransientMessage } from '@/composables/useTransientMessage'
+import { barFor } from '@/domain/barbell'
 import { formatDuration, formatSet, formatWeight } from '@/domain/format'
-import { MAX_REPS, MAX_WEIGHT_KG, type Exercise, type SetEntry } from '@/domain/gymData'
+import type { Exercise, SetEntry } from '@/domain/gymData'
 import { suggestNextSet, type SetValues } from '@/domain/nextSet'
-import { parseRepsInput, parseWeightInput } from '@/domain/setInput'
 import {
   estimatedOneRepMax,
   recordStats,
@@ -29,20 +30,23 @@ const props = defineProps<{
   previousSets: SetEntry[]
 }>()
 
-const emit = defineEmits<{ saved: [] }>()
-
 const gymStore = useGymStore()
 const settingsStore = useSettingsStore()
 const restTimer = useRestTimerStore()
 
-const { values, errors, fill, validate } = useSetForm({ weight: 'set-weight', reps: 'set-reps' })
-const { message: spokenValue, show: speakValue } = useTransientMessage(2_000)
+const form = useSetForm({ weight: 'set-weight', reps: 'set-reps' })
+const { values, errors, fill, validate } = form
 
 const setNumber = computed(() => props.todaySets.length + 1)
 const suggestion = computed(() => suggestNextSet(props.todaySets, props.previousSets))
+const bar = computed(() => barFor(props.exercise))
+/** As many sets as last time: another one is possible, but no longer the obvious next step. */
+const planDone = computed(
+  () => props.previousSets.length > 0 && props.todaySets.length >= props.previousSets.length,
+)
 const restSeconds = computed(() => props.exercise.restSeconds ?? settingsStore.settings.restSeconds)
 
-const lastSaved = ref<{ id: string; text: string; record: string } | null>(null)
+const lastSaved = ref<{ id: string; text: string; set: string; record: string } | null>(null)
 const undone = ref(false)
 let edited = false
 let lastSavedAt = 0
@@ -58,31 +62,11 @@ watch(
 
 const hint = computed(() => {
   if (undone.value) return 'Satz wieder entfernt.'
-  if (!suggestion.value) return 'Trag deinen ersten Satz ein.'
-  return props.previousSets.length > 0
-    ? 'Vorschlag nach deinem letzten Training'
-    : 'Vorschlag nach deinem letzten Satz'
+  return suggestion.value ? '' : 'Trag deinen ersten Satz ein.'
 })
 
-function markEdited(field: 'weight' | 'reps') {
+function markEdited() {
   edited = true
-  errors[field] = ''
-}
-
-function stepWeight(direction: 1 | -1) {
-  const step = settingsStore.settings.weightStep
-  const current = parseWeightInput(values.weight) ?? 0
-  const next = Math.round((current + direction * step) * 1_000) / 1_000
-  values.weight = String(Math.min(MAX_WEIGHT_KG, Math.max(0, next))).replace('.', ',')
-  markEdited('weight')
-  speakValue(`${values.weight} kg`)
-}
-
-function stepReps(direction: 1 | -1) {
-  const current = parseRepsInput(values.reps) ?? 0
-  values.reps = String(Math.min(MAX_REPS, Math.max(1, current + direction)))
-  markEdited('reps')
-  speakValue(`${values.reps} Wiederholungen`)
 }
 
 function describeRecord(set: SetValues, kinds: RecordKind[]) {
@@ -99,7 +83,7 @@ function save() {
 
   // Records compare against every earlier set, so check before the new one exists.
   const kinds = recordsForNewSet(recordStats(props.exercise.history).records, set)
-  const text = `Satz ${setNumber.value} gespeichert: ${formatSet(set)}`
+  const text = `Satz ${setNumber.value} gespeichert`
   const result = gymStore.logSet(props.exercise.id, set)
   if (!result.ok) {
     errors.form = `Der Satz wurde nicht gespeichert. ${result.error}`
@@ -112,12 +96,12 @@ function save() {
   lastSaved.value = {
     id: result.id ?? '',
     text,
+    set: formatSet(set),
     record: kinds.length > 0 ? describeRecord(set, kinds) : '',
   }
   if (settingsStore.settings.restAutoStart) startRest()
   // Moving on from a text field also closes the on-screen keyboard.
   void focusById('save-set')
-  emit('saved')
 }
 
 function undo() {
@@ -139,151 +123,132 @@ function startRest() {
   restTimer.start(restSeconds.value)
 }
 
-// The saved set can also be deleted in the table; then there is nothing left to undo.
+// The saved set can also be deleted through its tile; then there is nothing left to undo.
 watch(
   () => props.todaySets.some((set) => set.id === lastSaved.value?.id),
   (exists) => {
     if (!exists) lastSaved.value = null
   },
 )
-
-const numberClass =
-  'mt-1 block w-full min-w-0 rounded-t-md border-b-2 border-line-strong bg-transparent pb-1 text-center font-display leading-none font-semibold tabular-nums aria-invalid:border-danger-fg'
-
-function numberSize(value: string) {
-  return value.length > 5 ? 'text-4xl h-16' : 'text-6xl h-16'
-}
 </script>
 
 <template>
-  <form class="on-rubber" novalidate aria-label="Satz eintragen" @submit.prevent="save">
-    <div class="screen pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-5">
-      <!-- A record is the one loud moment in the app: a strip in the yellow of a 15 kg plate. -->
-      <div
-        class="mb-2 flex min-h-12 flex-wrap items-center gap-x-2"
-        :class="{ 'record-strip': lastSaved?.record }"
+  <form novalidate aria-label="Satz eintragen" @submit.prevent="save">
+    <!-- A record is the one loud moment in the app. -->
+    <div
+      class="mt-2 flex min-h-12 flex-wrap items-center gap-x-2 font-semibold"
+      :class="{ record: lastSaved?.record }"
+    >
+      <div class="min-w-0 flex-[1_1_10rem]" aria-live="polite">
+        <p v-if="lastSaved?.record" class="flex items-center gap-2.5">
+          <span class="trophy flex size-9 shrink-0 items-center justify-center rounded-full bg-day">
+            <AppIcon name="trophy" class="text-black" />
+          </span>
+          <span class="min-w-0 leading-tight">{{ lastSaved.record }}</span>
+        </p>
+        <p v-else-if="lastSaved" class="flex items-center gap-2">
+          <AppIcon name="check" class="[stroke-width:3]" />
+          <span class="min-w-0 leading-tight">
+            {{ lastSaved.text }}<span class="sr-only">: {{ lastSaved.set }}</span>
+          </span>
+        </p>
+        <p v-else class="text-center text-fg-subtle">{{ hint }}</p>
+      </div>
+      <button
+        v-if="lastSaved"
+        type="button"
+        class="btn -mr-3 shrink-0 px-3"
+        :class="{ 'btn-quiet': !lastSaved.record }"
+        @click="undo"
       >
-        <div class="min-w-0 flex-[1_1_10rem] font-semibold" aria-live="polite">
-          <p v-if="lastSaved?.record" class="flex items-center gap-2">
-            <AppIcon name="trophy" />
-            <span class="min-w-0">{{ lastSaved.record }}</span>
-          </p>
-          <p v-else-if="lastSaved" class="flex items-center gap-2 text-success-fg">
-            <AppIcon name="check" />
-            <span class="min-w-0">{{ lastSaved.text }}</span>
-          </p>
-          <p v-else class="font-normal text-fg-subtle">{{ hint }}</p>
-        </div>
-        <button
-          v-if="lastSaved"
-          type="button"
-          class="btn -mr-2 shrink-0 px-2"
-          :class="{ 'btn-quiet': !lastSaved.record }"
-          @click="undo"
-        >
-          Rückgängig
-        </button>
-      </div>
+        Rückgängig
+      </button>
+    </div>
 
-      <!-- Side by side on every phone, below each other once large text needs the room. -->
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
-        <div class="min-w-0">
-          <label for="set-weight" class="block text-center text-fg-muted">Gewicht (kg)</label>
-          <input
-            id="set-weight"
-            v-model="values.weight"
-            type="text"
-            inputmode="decimal"
-            enterkeyhint="next"
-            autocomplete="off"
-            placeholder="–"
-            :class="[numberClass, numberSize(values.weight)]"
-            :aria-invalid="Boolean(errors.weight)"
-            :aria-describedby="errors.weight ? 'set-weight-error' : undefined"
-            @focus="($event.target as HTMLInputElement).select()"
-            @input="markEdited('weight')"
-            @keydown.enter.prevent="focusById('set-reps')"
-          />
-          <div class="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              class="btn btn-secondary min-h-13 px-0"
-              :aria-label="`Gewicht um ${formatWeight(settingsStore.settings.weightStep)} kg verringern`"
-              @click="stepWeight(-1)"
-            >
-              <AppIcon name="minus" class="h-6 w-6" />
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary min-h-13 px-0"
-              :aria-label="`Gewicht um ${formatWeight(settingsStore.settings.weightStep)} kg erhöhen`"
-              @click="stepWeight(1)"
-            >
-              <AppIcon name="plus" class="h-6 w-6" />
-            </button>
-          </div>
-        </div>
+    <BarbellPlates v-if="bar > 0" class="mb-2" :weight="values.weight" :bar="bar" />
+    <SetFields :form="form" @edited="markEdited" />
+    <p v-if="errors.form" class="field-error text-center" role="alert">{{ errors.form }}</p>
 
-        <div class="min-w-0">
-          <label for="set-reps" class="block text-center text-fg-muted">Wiederholungen</label>
-          <input
-            id="set-reps"
-            v-model="values.reps"
-            type="text"
-            inputmode="numeric"
-            enterkeyhint="done"
-            autocomplete="off"
-            placeholder="–"
-            :class="[numberClass, numberSize(values.reps)]"
-            :aria-invalid="Boolean(errors.reps)"
-            :aria-describedby="errors.reps ? 'set-reps-error' : undefined"
-            @focus="($event.target as HTMLInputElement).select()"
-            @input="markEdited('reps')"
-          />
-          <div class="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              class="btn btn-secondary min-h-13 px-0"
-              aria-label="Eine Wiederholung weniger"
-              @click="stepReps(-1)"
-            >
-              <AppIcon name="minus" class="h-6 w-6" />
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary min-h-13 px-0"
-              aria-label="Eine Wiederholung mehr"
-              @click="stepReps(1)"
-            >
-              <AppIcon name="plus" class="h-6 w-6" />
-            </button>
-          </div>
-        </div>
-      </div>
-      <p class="sr-only" aria-live="polite">{{ spokenValue }}</p>
-
-      <p v-if="errors.weight" id="set-weight-error" class="field-error">{{ errors.weight }}</p>
-      <p v-if="errors.reps" id="set-reps-error" class="field-error">{{ errors.reps }}</p>
-      <p v-if="errors.form" class="field-error" role="alert">{{ errors.form }}</p>
-
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button
-          id="save-set"
-          type="submit"
-          class="btn btn-primary min-h-14 flex-[1_1_10rem] text-lg"
-        >
-          Satz {{ setNumber }} speichern
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary min-h-14 shrink-0 px-3 tabular-nums"
-          :aria-label="`Pause starten, ${formatDuration(restSeconds)} Minuten`"
-          @click="startRest"
-        >
-          <AppIcon name="clock" />
-          {{ formatDuration(restSeconds) }}
-        </button>
-      </div>
+    <div class="dock flex gap-2">
+      <button
+        id="save-set"
+        type="submit"
+        class="save btn flex-1 px-2"
+        :class="planDone ? 'btn-secondary' : 'btn-day'"
+      >
+        Satz {{ setNumber }} speichern
+      </button>
+      <button
+        v-if="!restTimer.running"
+        type="button"
+        class="btn btn-secondary shrink-0 px-5"
+        :aria-label="`Pause starten, ${formatDuration(restSeconds)} Minuten`"
+        @click="startRest"
+      >
+        <AppIcon name="clock" />
+        {{ formatDuration(restSeconds) }}
+      </button>
     </div>
   </form>
 </template>
+
+<style scoped>
+/* The save button stays in thumb reach, whatever is above it. */
+.dock {
+  position: sticky;
+  bottom: var(--timer-height);
+  z-index: 20;
+  margin-inline: -1.25rem;
+  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--gb-page);
+}
+
+.dock > .btn {
+  min-height: 4rem;
+}
+
+.save {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 23rem), (max-height: 38rem) {
+  .dock > .btn {
+    min-height: 3.5rem;
+  }
+
+  .save {
+    font-size: 1.125rem;
+  }
+}
+
+.record {
+  border-radius: 1.5rem;
+  background: #000;
+  padding-inline: 0.375rem 1.25rem;
+  color: #fff;
+  --gb-focus: #fff;
+  animation: record 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+:root.dark .record {
+  background: var(--gb-surface);
+}
+
+.trophy {
+  animation: trophy 700ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes record {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+@keyframes trophy {
+  from {
+    rotate: -50deg;
+    scale: 0.3;
+  }
+}
+</style>

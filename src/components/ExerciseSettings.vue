@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExerciseForm, { type ExerciseFormValues } from '@/components/ExerciseForm.vue'
 import { focusById } from '@/composables/focus'
+import { barFor } from '@/domain/barbell'
 import type { Category, Exercise } from '@/domain/gymData'
 import { useGymStore } from '@/stores/gymStore'
 import { ref } from 'vue'
@@ -12,11 +13,13 @@ const gymStore = useGymStore()
 const error = ref('')
 const confirmingDelete = ref(false)
 
-function save({ name, videoUrl, restSeconds, categoryId }: ExerciseFormValues) {
+function save({ name, videoUrl, restSeconds, barKg, categoryId }: ExerciseFormValues) {
   const result = gymStore.updateExercise(props.exercise.id, {
     name,
     videoUrl,
     restSeconds,
+    // A bar guessed from the name stays a guess, so it follows when the name changes.
+    ...(barKg === undefined || barKg === barFor(props.exercise) ? {} : { barKg }),
     categoryId,
   })
   if (result.ok) emit('close', 'Übung geändert.')
@@ -54,7 +57,7 @@ function deleteExercise() {
     @submit="save"
     @cancel="emit('close', '')"
   >
-    <div class="mt-4 border-t border-line pt-3">
+    <div class="mt-3">
       <div
         v-if="confirmingDelete"
         class="confirm-danger"
@@ -88,7 +91,7 @@ function deleteExercise() {
         v-else
         id="delete-exercise"
         type="button"
-        class="btn -ml-4 text-danger-fg hover:bg-danger-tint"
+        class="btn btn-quiet-danger -ml-5"
         @click="askToDelete"
       >
         Übung löschen

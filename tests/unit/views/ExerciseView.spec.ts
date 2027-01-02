@@ -47,11 +47,11 @@ function wait(seconds: number) {
   vi.setSystemTime(Date.now() + seconds * 1_000)
 }
 
-function tableRows() {
+/** What each set tile says, e.g. "Satz 1: 60 kg × 8 zuletzt". */
+function tiles() {
   return wrapper
-    .findAll('table')[0]!
-    .findAll('tbody tr')
-    .map((row) => row.findAll('th, td').map((cell) => cell.text()))
+    .findAll('ol[aria-label="Sätze von heute"] > li')
+    .map((tile) => tile.text().replace(/\s+/g, ' '))
 }
 
 beforeEach(() => {
@@ -70,11 +70,12 @@ describe('logging sets', () => {
     await open()
 
     expect(wrapper.get('h1').text()).toBe('Bankdrücken')
-    expect(wrapper.text()).toContain('Push, zuletzt vor 3 Tagen')
-    expect(tableRows()).toEqual([
-      ['1', '60 kg × 8', 'Jetzt'],
-      ['2', '62,5 kg × 7', ''],
-      ['3', '62,5 kg × 6', ''],
+    expect(wrapper.text()).toContain('Übung 1 von 2 in Push')
+    expect(wrapper.text()).toContain('Zuletzt vor 3 Tagen')
+    expect(tiles()).toEqual([
+      'Satz 1, jetzt dran: 60 kg × 8zuletzt',
+      'Satz 2: 62,5 kg × 7zuletzt',
+      'Satz 3: 62,5 kg × 6zuletzt',
     ])
     expect(valueOf(wrapper, '#set-weight')).toBe('60')
     expect(valueOf(wrapper, '#set-reps')).toBe('8')
@@ -87,11 +88,41 @@ describe('logging sets', () => {
       wait(90)
     }
 
-    expect(tableRows().map(([, , today]) => today)).toEqual([
-      '60 kg × 8',
-      '62,5 kg × 7',
-      '62,5 kg × 6',
+    expect(tiles()).toEqual([
+      'Satz 1: 60 kg × 8wie zuletzt von heute ändern',
+      'Satz 2: 62,5 kg × 7wie zuletzt von heute ändern',
+      'Satz 3: 62,5 kg × 6wie zuletzt von heute ändern',
     ])
+  })
+
+  it('compares each set with the same one of last time', async () => {
+    await open()
+    await logSet('57,5', '8')
+    await logSet('62,5', '6')
+    await logSet('65', '5')
+    await logSet('40', '12')
+
+    expect(tiles()).toEqual([
+      'Satz 1: 57,5 kg × 8−2,5 kg von heute ändern',
+      'Satz 2: 62,5 kg × 6−1 Wdh. von heute ändern',
+      'Satz 3: 65 kg × 5Rekord von heute ändern',
+      'Satz 4: 40 kg × 12neu dazu von heute ändern',
+    ])
+  })
+
+  it('shows the plates for a barbell exercise and follows the weight', async () => {
+    await open()
+    expect(wrapper.text()).toContain('Pro Seite 20 kg')
+    await wrapper.get('[aria-label="Gewicht um 2,5 kg erhöhen"]').trigger('click')
+    expect(wrapper.text()).toContain('Pro Seite 20 + 1,25 kg')
+    await wrapper.get('#set-weight').setValue('59')
+    expect(wrapper.text()).toContain('nicht genau steckbar')
+    await wrapper.get('#set-weight').setValue('20')
+    expect(wrapper.text()).toContain('Nur die Stange')
+    wrapper.unmount()
+
+    await open(undefined, '/uebung/dips')
+    expect(wrapper.find('.barbell').exists()).toBe(false)
   })
 
   it('carries a heavier start over to the following sets', async () => {
@@ -105,7 +136,7 @@ describe('logging sets', () => {
   it('starts empty for an exercise without any set', async () => {
     await open(undefined, '/uebung/dips')
 
-    expect(wrapper.find('table').exists()).toBe(false)
+    expect(tiles()).toEqual(['Satz 1, jetzt dran: Satz 1jetzt'])
     expect(wrapper.text()).toContain('Trag deinen ersten Satz ein.')
     await submit()
     expect(wrapper.get('#set-weight').attributes('aria-invalid')).toBe('true')
@@ -230,18 +261,23 @@ describe('logging sets', () => {
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe('Dips')
     expect(activeId()).toBe('screen-title')
+
+    // The last exercise of the day closes the training.
+    await logSet('0', '10')
+    await button(wrapper, 'Push geschafft').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Geschafft für heute.')
   })
 })
 
 describe('records', () => {
-  it('names a new record and marks it in the table', async () => {
+  it('names a new record and marks its tile', async () => {
     await open()
     await logSet('65', '5')
 
     expect(wrapper.text()).toContain('Neuer Rekord: 65 kg × 5')
-    expect(wrapper.get(`#set-${todaysSets()[0]?.id}`).attributes('aria-label')).toBe(
-      'Satz 1: 65 kg × 5 von heute ändern (Rekord)',
-    )
+    expect(tiles()[0]).toBe('Satz 1: 65 kg × 5Rekord von heute ändern')
   })
 
   it('tells an estimated maximum from a heavier weight', async () => {
@@ -301,24 +337,41 @@ describe('changing sets', () => {
     await flushPromises()
     expect(activeId()).toBe(`edit-weight-${id}`)
 
-    await wrapper.get(`#edit-weight-${id}`).setValue('61')
+    await wrapper.get(`#edit-weight-${id}`).setValue('59')
     await wrapper.get('form[aria-label="Satz 1 von heute ändern"]').trigger('submit')
     await flushPromises()
 
-    expect(tableRows()[0]).toEqual(['1', '60 kg × 8', '61 kg × 8'])
+    expect(tiles()[0]).toBe('Satz 1: 59 kg × 8−1 kg von heute ändern')
     expect(activeId()).toBe(`set-${id}`)
   })
 
-  it('closes the editor of a set that "Rückgängig" removes', async () => {
+  it('deletes a set of today and continues with the logger', async () => {
     await open()
     await submit()
-    await wrapper.get(`#set-${todaysSets()[0]!.id}`).trigger('click')
-    const logger = wrapper.get('form[aria-label="Satz eintragen"]')
-    expect(logger.classes()).not.toContain('logger-sticky')
-
-    await button(wrapper, 'Rückgängig').trigger('click')
+    const id = todaysSets()[0]!.id
+    await wrapper.get(`#set-${id}`).trigger('click')
+    await wrapper.get(`#delete-set-${id}`).trigger('click')
+    await button(wrapper, 'Löschen').trigger('click')
     await flushPromises()
-    expect(logger.classes()).toContain('logger-sticky')
+
+    expect(todaysSets()).toHaveLength(0)
+    expect(wrapper.get('form[aria-label="Satz eintragen"]').isVisible()).toBe(true)
+    expect(activeId()).toBe('save-set')
+  })
+
+  it('swaps the logger for the editor and back, also when the set disappears', async () => {
+    await open()
+    await submit()
+    const id = todaysSets()[0]!.id
+    const logger = wrapper.get('form[aria-label="Satz eintragen"]')
+    await wrapper.get(`#set-${id}`).trigger('click')
+    expect(logger.isVisible()).toBe(false)
+
+    // For example deleted in another tab.
+    useGymStore().deleteSet('bench', id)
+    await flushPromises()
+    expect(wrapper.find('form[aria-label="Satz 1 von heute ändern"]').exists()).toBe(false)
+    expect(logger.isVisible()).toBe(true)
   })
 
   it('keeps the editor open with a message when a change is invalid or cannot be saved', async () => {
@@ -422,6 +475,23 @@ describe('changing the exercise', () => {
     expect(activeId()).toBe('edit-exercise-btn')
   })
 
+  it('saves a chosen barbell, and no guess', async () => {
+    await open()
+    await wrapper.get('#edit-exercise-btn').trigger('click')
+    expect(valueOf(wrapper, '#edit-exercise-bar')).toBe('20')
+    await form().trigger('submit')
+    await flushPromises()
+    const exercise = () => useGymStore().locateExercise('bench')?.exercise
+    expect(exercise()).not.toHaveProperty('barKg')
+
+    await wrapper.get('#edit-exercise-btn').trigger('click')
+    await wrapper.get('#edit-exercise-bar').setValue(0)
+    await form().trigger('submit')
+    await flushPromises()
+    expect(exercise()?.barKg).toBe(0)
+    expect(wrapper.find('.barbell').exists()).toBe(false)
+  })
+
   it('moves the exercise to another category', async () => {
     seed([pushCategory(), { id: 'pull', name: 'Pull', exercises: [] }])
     wrapper = await mountApp('/uebung/bench')
@@ -430,7 +500,7 @@ describe('changing the exercise', () => {
     await form().trigger('submit')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Pull, zuletzt vor 3 Tagen')
+    expect(wrapper.text()).toContain('Übung 1 von 1 in Pull')
     const [push, pull] = useGymStore().categories
     expect(push?.exercises.map((exercise) => exercise.id)).toEqual(['dips'])
     expect(pull?.exercises.map((exercise) => exercise.id)).toEqual(['bench'])

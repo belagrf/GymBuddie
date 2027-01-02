@@ -10,7 +10,7 @@ const props = defineProps<{
   points: ProgressPoint[]
 }>()
 
-const HEIGHT = 150
+const HEIGHT = 190
 const PAD = { top: 12, right: 14, bottom: 24, left: 40 }
 
 // The viewBox follows the rendered width, so one unit is one CSS pixel and labels keep their size.
@@ -175,13 +175,13 @@ function handleKeydown(event: KeyboardEvent) {
 
 <template>
   <figure :aria-labelledby="`${chartId}-title`">
-    <figcaption :id="`${chartId}-title`" class="font-semibold">
+    <figcaption :id="`${chartId}-title`" class="text-lg font-bold">
       {{ metricLabel }}
     </figcaption>
 
     <!-- A fixed readout instead of a floating tooltip: it can never be clipped on narrow screens. -->
-    <p v-if="shown" class="min-h-6 text-fg-subtle tabular-nums" aria-hidden="true">
-      <strong class="font-semibold text-fg">{{ formatValue(shown.value) }}</strong>
+    <p v-if="shown" class="min-h-6 text-fg-subtle" aria-hidden="true">
+      <strong class="font-extrabold text-fg">{{ formatValue(shown.value) }}</strong>
       am {{ formatDateKey(shown.date) }}
       <template v-if="metric === 'estimate'">aus {{ formatSet(shown) }}</template>
     </p>
@@ -190,7 +190,7 @@ function handleKeydown(event: KeyboardEvent) {
       <svg
         :viewBox="`0 0 ${width} ${HEIGHT}`"
         :height="HEIGHT"
-        class="block w-full touch-pan-y rounded-lg"
+        class="block w-full touch-pan-y rounded-xl"
         role="img"
         tabindex="0"
         :aria-label="summary"
@@ -219,7 +219,7 @@ function handleKeydown(event: KeyboardEvent) {
             :x="PAD.left - 6"
             :y="tick.y + 4"
             text-anchor="end"
-            class="fill-fg-subtle text-[13px] tabular-nums"
+            class="fill-fg-subtle text-[13px]"
           >
             {{ formatWeight(tick.value) }}
           </text>
@@ -235,12 +235,12 @@ function handleKeydown(event: KeyboardEvent) {
             {{ formatDateKey(points.at(-1)?.date ?? '') }}
           </text>
 
-          <path :d="areaPath" class="fill-accent-fg" fill-opacity="0.1" />
+          <path :d="areaPath" class="fill-day" />
           <path
             :d="linePath"
-            class="stroke-accent-fg"
+            class="stroke-fg"
             fill="none"
-            stroke-width="2"
+            stroke-width="3"
             stroke-linecap="round"
             stroke-linejoin="round"
           />
@@ -258,9 +258,9 @@ function handleKeydown(event: KeyboardEvent) {
             v-if="shownCoordinates"
             :cx="shownCoordinates.x"
             :cy="shownCoordinates.y"
-            r="4.5"
-            class="fill-accent-fg stroke-page"
-            stroke-width="2"
+            r="7"
+            class="fill-fg stroke-page"
+            stroke-width="3"
           />
         </g>
       </svg>
@@ -270,7 +270,7 @@ function handleKeydown(event: KeyboardEvent) {
 
     <button
       type="button"
-      class="btn btn-quiet -ml-4"
+      class="btn btn-quiet -ml-5"
       :aria-expanded="showTable"
       :aria-controls="`${chartId}-table`"
       @click="showTable = !showTable"
@@ -304,7 +304,7 @@ function handleKeydown(event: KeyboardEvent) {
             </th>
           </tr>
         </thead>
-        <tbody class="text-fg tabular-nums">
+        <tbody class="text-fg">
           <tr v-for="point in [...points].reverse()" :key="point.date" class="border-t border-line">
             <td class="py-1">{{ formatDateKey(point.date) }}</td>
             <td class="py-1">{{ formatSet(point) }}</td>

@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import router from '@/router'
 import { useGymStore } from '@/stores/gymStore'
-import { UI_STATE_KEY } from '@/stores/uiStore'
 import {
   HISTORY,
   TODAY,
@@ -161,8 +160,19 @@ describe('the plan', () => {
     seed([pushCategory([{ date: TODAY, sets: [{ id: 't', weight: 60, reps: 8 }] }, ...HISTORY])])
     wrapper = await mountApp()
 
-    expect(wrapper.text()).toContain('Heute 1 Satz in 1 Übung')
     expect(wrapper.get('#exercise-link-bench').text()).toContain('Heute: 60 kg × 8')
+    // One set of three from last time.
+    expect(wrapper.get('#exercise-link-bench').text()).not.toContain('geschafft')
+    expect(wrapper.text()).toContain('Weiter mit Bankdrücken')
+  })
+
+  it('shows the week with the category of each training day', async () => {
+    seed([pushCategory([{ date: TODAY, sets: [{ id: 't', weight: 60, reps: 8 }] }, ...HISTORY])])
+    wrapper = await mountApp()
+
+    expect(wrapper.get('h1').text()).toBe('1 Training diese Woche')
+    const days = wrapper.findAll('ol[aria-label="Diese Woche"] .sr-only').map((day) => day.text())
+    expect(days.slice(0, 2)).toEqual(['Mo (heute): Push', 'Di: kein Training'])
   })
 
   it('returns focus to the exercise that was open', async () => {
@@ -178,24 +188,40 @@ describe('the plan', () => {
     expect(activeId()).toBe('exercise-link-bench')
   })
 
-  it('remembers collapsed categories, also while the data cannot be shown', async () => {
+  it('opens the category that is next in the plan, one at a time', async () => {
+    const pull = {
+      id: 'pull',
+      name: 'Pull',
+      exercises: [{ id: 'rows', name: 'Rudern', history: [] }],
+    }
+    seed([pushCategory(), pull])
+    wrapper = await mountApp()
+    const expanded = () =>
+      ['push', 'pull'].filter(
+        (id) => wrapper.get(`#category-toggle-${id}`).attributes('aria-expanded') === 'true',
+      )
+    expect(expanded()).toEqual(['pull'])
+
+    await wrapper.get('#category-toggle-push').trigger('click')
+    expect(expanded()).toEqual(['push'])
+
+    // The choice outlasts a look at an exercise, and an open category can be closed.
+    await router.push('/uebung/bench')
+    await router.push('/')
+    await flushPromises()
+    expect(expanded()).toEqual(['push'])
+    await wrapper.get('#category-toggle-push').trigger('click')
+    expect(expanded()).toEqual([])
+  })
+
+  it('starts the training with the first exercise', async () => {
     seed([pushCategory()])
     wrapper = await mountApp()
-    await wrapper.get('#category-toggle-push').trigger('click')
-    expect(wrapper.get('#category-toggle-push').attributes('aria-expanded')).toBe('false')
-    wrapper.unmount()
-
-    const readable = localStorage.getItem('gymbuddie:data:v2')!
-    // Data of a newer app version is hidden, not deleted.
-    localStorage.setItem('gymbuddie:data:v2', JSON.stringify({ app: 'GymBuddie', version: 99 }))
-    wrapper = await mountApp()
-    expect(JSON.parse(localStorage.getItem(UI_STATE_KEY)!)).toMatchObject({
-      collapsedCategories: ['push'],
-    })
-    wrapper.unmount()
-
-    localStorage.setItem('gymbuddie:data:v2', readable)
-    wrapper = await mountApp()
-    expect(wrapper.get('#category-toggle-push').attributes('aria-expanded')).toBe('false')
+    await wrapper
+      .findAll('a')
+      .find((link) => link.text() === 'Training starten')
+      ?.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Bankdrücken')
   })
 })

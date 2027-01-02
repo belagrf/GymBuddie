@@ -24,27 +24,24 @@ const restSwitches: {
   { key: 'restAlert', label: 'Am Ende Ton und Vibration' },
   { key: 'keepAwake', label: 'Bildschirm während der Pause anlassen' },
 ]
-
-const optionClass =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 tabular-nums has-[:checked]:border-accent-fg has-[:checked]:bg-accent-tint has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus'
 </script>
 
 <template>
   <section aria-labelledby="training-settings-heading">
-    <h2 id="training-settings-heading" class="font-display text-2xl font-semibold">Training</h2>
-    <p class="text-fg-subtle">
+    <h2 id="training-settings-heading" class="display text-2xl">Training</h2>
+    <p class="mt-1 text-fg-subtle">
       Gilt nur auf diesem Gerät und ist nicht Teil von Backups. Eine eigene Pausendauer stellst du
-      bei der Übung unter „Bearbeiten“ ein.
+      auf der Seite einer Übung über den Stift ein.
     </p>
 
-    <fieldset class="mt-5 min-w-0">
-      <legend class="font-semibold">Pause zwischen den Sätzen</legend>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <label v-for="seconds in REST_DURATIONS" :key="seconds" :class="optionClass">
+    <fieldset class="mt-7 min-w-0">
+      <legend class="text-lg font-bold">Pause zwischen den Sätzen</legend>
+      <div class="choices mt-2">
+        <label v-for="seconds in REST_DURATIONS" :key="seconds" class="choice">
           <input
             type="radio"
             name="rest-duration"
-            class="accent-accent"
+            class="sr-only"
             :value="seconds"
             :checked="settingsStore.settings.restSeconds === seconds"
             @change="settingsStore.update({ restSeconds: seconds })"
@@ -55,26 +52,27 @@ const optionClass =
       <label
         v-for="{ key, label } in restSwitches"
         :key="key"
-        class="flex min-h-11 cursor-pointer items-center gap-3 first-of-type:mt-2"
+        class="flex min-h-14 cursor-pointer first-of-type:mt-3 items-center justify-between gap-4 font-semibold"
       >
+        <span class="min-w-0">{{ label }}</span>
         <input
           type="checkbox"
-          class="h-5 w-5 shrink-0 accent-accent"
+          role="switch"
+          class="switch"
           :checked="settingsStore.settings[key]"
           @change="settingsStore.update({ [key]: ($event.target as HTMLInputElement).checked })"
         />
-        {{ label }}
       </label>
     </fieldset>
 
-    <fieldset class="mt-5 min-w-0">
-      <legend class="font-semibold">Schritt der Gewichtstasten</legend>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <label v-for="step in WEIGHT_STEPS" :key="step" :class="optionClass">
+    <fieldset class="mt-7 min-w-0">
+      <legend class="text-lg font-bold">Schritt der Gewichtstasten</legend>
+      <div class="choices mt-2">
+        <label v-for="step in WEIGHT_STEPS" :key="step" class="choice">
           <input
             type="radio"
             name="weight-step"
-            class="accent-accent"
+            class="sr-only"
             :value="step"
             :checked="settingsStore.settings.weightStep === step"
             @change="settingsStore.update({ weightStep: step })"
@@ -84,14 +82,14 @@ const optionClass =
       </div>
     </fieldset>
 
-    <fieldset class="mt-5 min-w-0">
-      <legend class="font-semibold">Darstellung</legend>
+    <fieldset class="mt-7 min-w-0">
+      <legend class="text-lg font-bold">Darstellung</legend>
       <div class="mt-2 flex flex-wrap gap-2">
-        <label v-for="theme in themes" :key="theme.value" :class="optionClass">
+        <label v-for="theme in themes" :key="theme.value" class="choice">
           <input
             type="radio"
             name="theme"
-            class="accent-accent"
+            class="sr-only"
             :value="theme.value"
             :checked="settingsStore.settings.theme === theme.value"
             @change="settingsStore.update({ theme: theme.value })"
@@ -102,3 +100,18 @@ const optionClass =
     </fieldset>
   </section>
 </template>
+
+<style scoped>
+/* One even row on a phone, without a last option left over in a line of its own. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
+  gap: 0.375rem;
+}
+
+.choices .choice {
+  justify-content: center;
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+</style>

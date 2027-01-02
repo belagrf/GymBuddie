@@ -48,16 +48,17 @@ describe('PlanView', () => {
     expect(activeId()).toBe('move-exercise-up-dips')
   })
 
-  it('renames a category', async () => {
-    await wrapper.get('#rename-category-push').trigger('click')
+  it('changes name and color of a category', async () => {
+    await wrapper.get('#edit-category-push').trigger('click')
     await flushPromises()
-    expect(activeId()).toBe('rename-category-input-push')
+    expect(activeId()).toBe('edit-category-input-push')
 
-    await wrapper.get('#rename-category-input-push').setValue('Oberkörper')
+    await wrapper.get('#edit-category-input-push').setValue('Oberkörper')
+    await wrapper.get('input[type="radio"][value="green"]').setValue()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(useGymStore().categories[0]?.name).toBe('Oberkörper')
-    expect(activeId()).toBe('rename-category-push')
+    expect(useGymStore().categories[0]).toMatchObject({ name: 'Oberkörper', color: 'green' })
+    expect(activeId()).toBe('edit-category-push')
   })
 
   it('deletes a category only after confirmation', async () => {
@@ -75,7 +76,7 @@ describe('PlanView', () => {
     await button(wrapper, 'Endgültig löschen').trigger('click')
     await flushPromises()
     expect(categoryIds()).toEqual(['pull'])
-    expect(activeId()).toBe('rename-category-pull')
+    expect(activeId()).toBe('edit-category-pull')
   })
 
   it('shows why a change was not saved', async () => {

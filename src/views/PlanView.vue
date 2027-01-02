@@ -6,7 +6,7 @@ import StorageNotice from '@/components/StorageNotice.vue'
 
 <template>
   <ScreenHeader title="Plan bearbeiten" />
-  <div class="screen pt-4">
+  <div class="screen max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2rem)]">
     <StorageNotice />
     <PlanEditor />
   </div>

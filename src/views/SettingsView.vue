@@ -7,9 +7,9 @@ import StorageNotice from '@/components/StorageNotice.vue'
 
 <template>
   <ScreenHeader title="Einstellungen" />
-  <div class="screen pt-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
-    <StorageNotice class="lg:col-span-2" />
+  <div class="screen max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+    <StorageNotice />
     <SettingsPanel />
-    <DataManagement class="mt-10 lg:mt-0" />
+    <DataManagement class="mt-12" />
   </div>
 </template>

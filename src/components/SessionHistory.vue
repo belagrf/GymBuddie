@@ -53,20 +53,20 @@ function closeEditor(setId: string, date: string, status: string) {
 </script>
 
 <template>
-  <ol class="border-t border-line tabular-nums">
-    <li v-for="session in visibleSessions" :key="session.date" class="border-b border-line">
+  <ol>
+    <li v-for="session in visibleSessions" :key="session.date" class="border-t-2 border-line">
       <button
         :id="`session-${session.date}`"
         type="button"
-        class="flex min-h-14 w-full items-center gap-3 rounded-lg py-2 text-left hover:bg-surface-hover"
+        class="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-surface"
         :aria-expanded="openDate === session.date"
         @click="toggleSession(session.date)"
       >
         <span class="min-w-0 flex-1">
-          <span class="flex items-center gap-2 text-lg font-semibold">
+          <span class="flex items-center gap-2 text-lg leading-6 font-bold">
             <span class="min-w-0">{{ formatSets(session.sets) }}</span>
             <template v-if="session.hasRecord">
-              <AppIcon name="trophy" class="fill-record text-record-fg" />
+              <AppIcon name="trophy" class="fill-day [stroke-width:1.5]" />
               <span class="sr-only">mit Rekord</span>
             </template>
           </span>
@@ -88,7 +88,7 @@ function closeEditor(setId: string, date: string, status: string) {
         <li v-for="(set, index) in session.sets" :key="set.id">
           <SetEditor
             v-if="editingId === set.id"
-            class="my-1"
+            class="my-3"
             :exercise-id="exerciseId"
             :set="set"
             :label="`Satz ${index + 1} vom ${formatDateKey(session.date)}`"
@@ -99,18 +99,18 @@ function closeEditor(setId: string, date: string, status: string) {
             v-else
             :id="`set-${set.id}`"
             type="button"
-            class="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-surface-hover"
+            class="flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left hover:bg-surface"
             :aria-label="`Satz ${index + 1}: ${formatSet(set)} vom ${formatDateKey(session.date)} ändern${recordIds.has(set.id) ? ' (Rekord)' : ''}`"
             @click="editingId = set.id"
           >
             <!-- The space keeps number and weight apart when the text is read out. -->
             <span class="w-14 text-fg-subtle">{{ `Satz ${index + 1} ` }}</span>
-            <span class="flex flex-1 items-center gap-2 font-semibold">
+            <span class="flex flex-1 items-center gap-2 font-bold">
               {{ formatSet(set) }}
               <AppIcon
                 v-if="recordIds.has(set.id)"
                 name="trophy"
-                class="fill-record text-record-fg"
+                class="fill-day [stroke-width:1.5]"
               />
             </span>
             <AppIcon name="pencil" class="text-fg-subtle" />
@@ -119,7 +119,12 @@ function closeEditor(setId: string, date: string, status: string) {
       </ol>
     </li>
   </ol>
-  <button v-if="hiddenCount > 0" type="button" class="btn btn-quiet -ml-4" @click="showMore">
+  <button
+    v-if="hiddenCount > 0"
+    type="button"
+    class="btn btn-secondary mt-3 w-full"
+    @click="showMore"
+  >
     Ältere Einheiten anzeigen ({{ hiddenCount }} weitere)
   </button>
 </template>

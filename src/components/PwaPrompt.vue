@@ -83,26 +83,28 @@ onBeforeUnmount(() => {
     <Transition name="pwa-message">
       <div
         v-if="isVisible"
-        class="on-rubber pointer-events-auto rounded-lg border border-line-strong p-4 shadow-xl"
+        class="toast pointer-events-auto flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[1.75rem] bg-black py-4 pr-3 pl-5 text-white shadow-2xl"
       >
-        <p class="font-semibold">
-          <template v-if="needRefresh">Eine neue Version ist verfügbar.</template>
-          <template v-else-if="offlineReady">GymBuddie ist jetzt offline verfügbar.</template>
-          <template v-else>Der Offline-Modus konnte nicht aktiviert werden.</template>
-        </p>
-        <p v-if="registrationError" class="mt-1 text-fg-muted">
-          Bitte lade die App mit einer aktiven Internetverbindung erneut.
-        </p>
-        <div class="mt-3 flex flex-wrap justify-end gap-2">
+        <div class="min-w-0 flex-[1_1_10rem]">
+          <p class="font-bold">
+            <template v-if="needRefresh">Eine neue Version ist verfügbar.</template>
+            <template v-else-if="offlineReady">GymBuddie ist jetzt offline verfügbar.</template>
+            <template v-else>Der Offline-Modus konnte nicht aktiviert werden.</template>
+          </p>
+          <p v-if="registrationError" class="mt-1">
+            Bitte lade die App mit einer aktiven Internetverbindung erneut.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
           <button
             v-if="needRefresh"
             type="button"
-            class="btn btn-primary"
+            class="btn bg-white text-black hover:bg-[#e3e3e9]"
             @click="updateServiceWorker(true)"
           >
             Jetzt aktualisieren
           </button>
-          <button type="button" class="btn btn-quiet" @click="dismiss">
+          <button type="button" class="btn hover:bg-white/20" @click="dismiss">
             {{ needRefresh ? 'Später' : 'Schließen' }}
           </button>
         </div>
@@ -112,6 +114,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.toast {
+  --gb-focus: #fff;
+}
+
+:root.dark .toast {
+  background: #2e2e35;
+}
+
 .pwa-message-enter-active,
 .pwa-message-leave-active {
   transition:
